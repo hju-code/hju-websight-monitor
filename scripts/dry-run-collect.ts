@@ -14,7 +14,7 @@ async function main() {
   const out = [];
   for (const kw of SEED_KEYWORDS) {
     for (const engine of ["naver", "daum"] as const) {
-      const result = await collectWeb(engine, kw.phrase, 100);
+      const result = await collectWeb(engine, kw.phrase);
       const match = matchSchool(result.hits);
       const derived = toDerivedMeta(match);
       // discard ephemeral hits

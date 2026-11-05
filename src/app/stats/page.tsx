@@ -7,11 +7,12 @@ import { rankKeywordsByCount } from "../../stats/keyword-ranking";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-/** Soft row tint key for daum / naver / other engines. */
-function siteGroupTone(engine: string): "daum" | "naver" | "other" {
+/** Soft row tint key for daum / naver / youtube / other engines. */
+function siteGroupTone(engine: string): "daum" | "naver" | "youtube" | "other" {
   const key = engine.trim().toLowerCase();
   if (key === "daum") return "daum";
   if (key === "naver") return "naver";
+  if (key === "youtube") return "youtube";
   return "other";
 }
 

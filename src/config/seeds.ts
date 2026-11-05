@@ -8,5 +8,6 @@ export const SEED_KEYWORDS = [
 export const SEED_CHANNELS = [
   { engine: "naver", tab: "web", device: "desktop", is_enabled: true },
   { engine: "daum", tab: "web", device: "desktop", is_enabled: true },
-  { engine: "google", tab: "web", device: "desktop", is_enabled: false }, // deferred A2
+  { engine: "google", tab: "web", device: "desktop", is_enabled: false },
+  { engine: "youtube", tab: "video", device: "desktop", is_enabled: true }, // deferred A2
 ] as const;

@@ -704,6 +704,10 @@ input, textarea, select { min-height: 44px; }
   --site-tint: #e8f2ec;
   --site-tint-strong: #2f6b4f;
 }
+.site-group--youtube {
+  --site-tint: #fbecec;
+  --site-tint-strong: #b23a3a;
+}
 .site-group--other {
   --site-tint: #eef1f4;
   --site-tint-strong: #5b6b78;

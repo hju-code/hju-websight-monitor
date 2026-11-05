@@ -9,4 +9,4 @@ export {
   naverErrorMessage,
   naverSearchUrl,
 } from "./naver-client";
-export { getCollector, listCollectors, collectWeb } from "./registry";
+export { getCollector, listCollectors, collectWeb, rankChannel, type RankEngine } from "./registry";

@@ -48,10 +48,10 @@ export const PLATFORM_CATALOG: PlatformOption[] = [
     id: "youtube",
     label: "YouTube",
     kind: "social",
-    tier: "conditional",
+    tier: "active",
     defaultEnabled: false,
-    restrictionLabel: "수집 준비 중",
-    notes: "search.list + videos.list · 구현은 승인 후",
+    restrictionLabel: "활성 · YOUTUBE_API_KEY 필요",
+    notes: "영상 검색 상위 50개에서 혜전대 관련 영상 순위 · 키워드당 100 할당량",
   },
   {
     id: "instagram",
