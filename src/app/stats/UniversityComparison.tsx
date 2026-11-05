@@ -10,9 +10,9 @@ const cachedComparison = unstable_cache(
     if (!clientId || !clientSecret) {
       throw new Error("NAVER API credentials are not configured");
     }
-    return collectUniversityComparison({ clientId, clientSecret });
+    return collectUniversityComparison({ clientId, clientSecret, kakaoKey: process.env.KAKAO_REST_API_KEY || undefined, youtubeKey: process.env.YOUTUBE_API_KEY || undefined });
   },
-  ["university-comparison-v2"],
+  ["university-comparison-v3"],
   { revalidate: 7 * 24 * 60 * 60 },
 );
 
@@ -23,8 +23,8 @@ export async function UniversityComparison() {
     <section className="panel">
       <h2>충청권 전문대학 비교</h2>
       <p className="muted">
-        네이버 웹문서 검색 결과 건수와 전월 통합검색 상대 관심도를 각각 표시합니다. 결과 건수는 검색
-        횟수나 홈페이지 방문 수가 아닙니다.
+        네이버·다음 웹문서와 유튜브 영상 검색 결과 건수, 전월 네이버 통합검색 상대 관심도를 표시합니다.
+        결과 건수는 검색 횟수나 홈페이지 방문 수가 아닙니다.
       </p>
       {!comparison ? (
         <p>{configured ? "비교 데이터를 불러오지 못했습니다. 잠시 후 다시 확인해 주세요." : "네이버 API 설정 후 비교할 수 있습니다."}</p>
@@ -36,13 +36,16 @@ export async function UniversityComparison() {
             갱신 주기: 1주일
           </p>
           <ComparisonTable rows={comparison.rows} />
-          <p className="muted">
-            관심도는 두 요청에 공통으로 포함한 혜전대학교를 기준으로 보정한 상대값입니다. 검색 횟수나
-            방문 수가 아니며 반올림 오차가 있을 수 있습니다. 기준값이 너무 작거나 누락되면 비교하지
-            않습니다. 기본 정렬은 상대 검색 관심도 내림차순이며, 열 머리글이나 정렬 버튼으로 웹문서 검색
-            결과 기준으로 바꿀 수 있습니다. 순위는 현재 정렬 지표에서 값이 큰 순서이고, 같은 값은 같은
-            순위로 표시합니다.
-          </p>
+          <details className="disclosure">
+            <summary>종합 순위는 이렇게 정합니다</summary>
+            <ol>
+              <li><strong>검색 노출(50%)</strong>: 네이버 웹문서·다음 웹문서·유튜브 영상 검색 결과 건수에서 각각 순위를 매긴 뒤 평균합니다. 사이트마다 건수 규모가 달라도 한 사이트가 결과를 좌우하지 않습니다.</li>
+              <li><strong>검색 관심도(50%)</strong>: 실제 사람들이 검색한 정도를 보여 주는 네이버 데이터랩 상대 관심도의 순위입니다.</li>
+              <li>두 순위를 평균해 작은 순서로 종합 순위를 매기며, 같은 값은 같은 순위입니다. 한 대학이라도 값을 가져오지 못한 항목(예: API 키가 없는 사이트)은 모든 대학에서 함께 빼고 계산해 같은 조건으로 비교합니다.</li>
+              <li>결과 건수는 그 이름이 나오는 문서·영상 수라서 동명 단어나 다른 기관 문서가 섞일 수 있습니다. 유튜브 건수는 유튜브가 알려 주는 추정치입니다.</li>
+              <li>관심도는 두 요청에 공통으로 포함한 혜전대학교를 기준으로 보정한 상대값이며, 반올림 오차가 있을 수 있습니다.</li>
+            </ol>
+          </details>
           {!comparison.trendAvailable && (
             <p role="status">
               상대 관심도를 가져오지 못했습니다. 데이터랩 API 권한과 제공 상태를 확인해 주세요.
