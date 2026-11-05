@@ -1,4 +1,5 @@
 import {
+  COLLECTABLE_PLATFORM_IDS,
   PLATFORM_CATALOG_NOTE,
   defaultEnabledPlatforms,
   platformsByTier,
@@ -50,8 +51,8 @@ function PlatformList(props: {
                 type="checkbox"
                 name={props.name}
                 value={p.id}
-                defaultChecked={props.enabled.has(p.id) && ["naver_web", "daum_web"].includes(p.id)}
-                disabled={! ["naver_web", "daum_web"].includes(p.id)}
+                defaultChecked={props.enabled.has(p.id) && COLLECTABLE_PLATFORM_IDS.includes(p.id)}
+                disabled={!COLLECTABLE_PLATFORM_IDS.includes(p.id)}
               />
               <span>{p.label}</span>
               <span className={`badge ${meta.badgeClass}`}>
