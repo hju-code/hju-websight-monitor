@@ -1,7 +1,7 @@
 /** Collector contract (P0 draft + P1 web collectors). */
 
-export type Engine = "naver" | "google" | "daum";
-export type Tab = "web" | "news" | "blog" | "cafe" | "kin";
+export type Engine = "naver" | "google" | "daum" | "youtube";
+export type Tab = "web" | "news" | "blog" | "cafe" | "kin" | "video";
 export type Device = "desktop";
 
 export type RetainRaw = "none" | "ephemeral" | "history_ttl";
@@ -47,7 +47,7 @@ export interface CollectResult {
   ok: boolean;
   hits: OrganicHit[];
   scanned: number;
-  /** Provider-reported search hit total (Naver webkr `total`, Daum `meta.total_count`). */
+  /** Provider-reported search hit total (Naver webkr `total`, Daum `meta.total_count`, YouTube `pageInfo.totalResults`). */
   resultTotal?: number | null;
   status: CollectStatus;
   errorMessage?: string;

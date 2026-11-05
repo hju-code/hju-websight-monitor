@@ -20,7 +20,7 @@ test("admin bootstrap, password changes, user assignment and scoped answers", { 
   let db; let child;
   try {
     await pg.initialise(); await pg.start(); db = pg.getPgClient(); await db.connect();
-    for (const name of ["001_websight_schema.sql", "002_kin_admin.sql", "003_assignees_settings.sql", "004_result_total.sql", "005_password_auth.sql", "006_app_state.sql"]) await db.query(await readFile(`db/${name}`, "utf8"));
+    for (const name of ["001_websight_schema.sql", "002_kin_admin.sql", "003_assignees_settings.sql", "004_result_total.sql", "005_password_auth.sql", "006_app_state.sql", "007_youtube_channel.sql"]) await db.query(await readFile(`db/${name}`, "utf8"));
     const base = `http://127.0.0.1:${appPort}`;
     const env = { ...process.env, NODE_ENV: "development", VERCEL: "", WEBSIGHT_DATABASE_URL: `postgresql://postgres:test-only-password@127.0.0.1:${dbPort}/postgres`, POSTGRES_URL: "", OPENAI_API_KEY: "", NAVER_CLIENT_ID: "", NAVER_CLIENT_SECRET: "", KAKAO_REST_API_KEY: "", ENABLED_PLATFORMS: "naver_web", CRON_SECRET: "test-cron-secret-123456", WEBSIGHT_ADMIN_EMAIL: "admin@example.org", WEBSIGHT_INITIAL_ADMIN_PASSWORD: password1 };
     child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-H", "127.0.0.1", "-p", String(appPort)], { env, stdio: "ignore" });

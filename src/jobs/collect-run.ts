@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { collectWeb } from "../collectors";
+import { collectWeb, rankChannel, type RankEngine } from "../collectors";
 import { getEnabledPlatforms, getSettings, listKeywordsFromStore } from "../db/store";
 import { appendRankSnapshots } from "../db/store";
 import { matchSchool, toDerivedMeta } from "../matcher/school";
@@ -19,10 +19,10 @@ import { loadAppEnv } from "../config/env";
  * Platforms without live collectors are skipped (not fatal).
  */
 
-const PLATFORM_TO_ENGINE: Record<string, "naver" | "daum" | null> = {
+const PLATFORM_TO_ENGINE: Record<string, RankEngine | null> = {
   naver_web: "naver",
   daum_web: "daum",
-  youtube: null,
+  youtube: "youtube",
   instagram: null,
   x: null,
   tiktok: null,
@@ -43,7 +43,7 @@ export async function runCollectJob(opts?: {
     ...new Set(
       enabled
         .map((id) => PLATFORM_TO_ENGINE[id])
-        .filter((e): e is "naver" | "daum" => e != null),
+        .filter((e): e is RankEngine => e != null),
     ),
   ];
   const skippedPlatforms = enabled.filter((id) => PLATFORM_TO_ENGINE[id] === null);
@@ -81,7 +81,8 @@ export async function runCollectJob(opts?: {
   try {
   for (const phrase of phrases) {
     for (const engine of engines) {
-      const collect = await collectWeb(engine, phrase, 100);
+      const { tab, scanDepth } = rankChannel(engine);
+      const collect = await collectWeb(engine, phrase);
       const match = matchSchool(collect.hits);
       const derived = toDerivedMeta(match);
 
@@ -114,20 +115,20 @@ export async function runCollectJob(opts?: {
           : ("error" as const);
 
       if (persist && runId !== null) {
-        const ids = await resolveKeywordChannelIds(phrase, engine, "web");
+        const ids = await resolveKeywordChannelIds(phrase, engine, tab);
         if (!ids) {
           failures += 1;
           results.push({
             phrase,
             engine,
-            error: "keyword/channel id not found — apply db/001 seed",
+            error: engine === "youtube" ? "youtube channel not found — apply db/007_youtube_channel.sql" : "keyword/channel id not found — apply db/001 seed",
           });
         } else {
           await insertRankSnapshot(runId, {
             keywordId: ids.keywordId,
             channelId: ids.channelId,
             collectedAt: new Date(collect.meta.fetchedAt),
-            scanDepth: 100,
+            scanDepth,
             scannedCount: collect.scanned,
             schoolRank: derived.school_rank,
             schoolStatus,
@@ -145,7 +146,7 @@ export async function runCollectJob(opts?: {
           runId: 0,
           phrase,
           engine,
-          tab: "web",
+          tab,
           collectedAt: collect.meta.fetchedAt,
           schoolRank: derived.school_rank,
           schoolStatus,

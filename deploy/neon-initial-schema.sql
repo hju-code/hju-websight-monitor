@@ -33,8 +33,8 @@ CREATE TABLE IF NOT EXISTS websight.keywords (
 
 CREATE TABLE IF NOT EXISTS websight.channels (
   id            BIGSERIAL PRIMARY KEY,
-  engine        TEXT NOT NULL CHECK (engine IN ('naver', 'daum', 'google')),
-  tab           TEXT NOT NULL CHECK (tab IN ('web', 'news', 'blog', 'cafe', 'kin')),
+  engine        TEXT NOT NULL CHECK (engine IN ('naver', 'daum', 'google', 'youtube')),
+  tab           TEXT NOT NULL CHECK (tab IN ('web', 'news', 'blog', 'cafe', 'kin', 'video')),
   device        TEXT NOT NULL DEFAULT 'desktop',
   is_enabled    BOOLEAN NOT NULL DEFAULT false,
   UNIQUE (engine, tab, device)
@@ -97,7 +97,8 @@ ON CONFLICT (phrase) DO NOTHING;
 INSERT INTO websight.channels (engine, tab, device, is_enabled) VALUES
   ('naver', 'web', 'desktop', true),
   ('daum',  'web', 'desktop', true),
-  ('google','web', 'desktop', false)  -- deferred (assumption A2)
+  ('google','web', 'desktop', false),  -- deferred (assumption A2)
+  ('youtube','video', 'desktop', true)
 ON CONFLICT (engine, tab, device) DO NOTHING;
 
 -- Optional grants after role exists:
