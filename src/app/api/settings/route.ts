@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { requireRole } from "../../../auth/session";
 import {
+  COLLECTABLE_PLATFORM_IDS,
   ENABLED_PLATFORMS_KEY,
   PLATFORM_CATALOG,
   PLATFORM_CATALOG_NOTE,
@@ -90,8 +91,7 @@ export async function POST(req: NextRequest) {
       );
     }
     // Validate against catalog ids
-    const allowedIds = new Set(["naver_web", "daum_web"]);
-    const filtered = enabled.filter((id) => allowedIds.has(id));
+    const filtered = enabled.filter((id) => COLLECTABLE_PLATFORM_IDS.includes(id));
     settings = await savePlatforms(filtered);
   }
 

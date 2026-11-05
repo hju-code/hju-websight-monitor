@@ -25,6 +25,9 @@ export interface PlatformOption {
   notes?: string;
 }
 
+/** Platforms with a working collector; only these can be checked and saved in settings. */
+export const COLLECTABLE_PLATFORM_IDS: readonly string[] = ["naver_web", "daum_web", "youtube"];
+
 export const PLATFORM_CATALOG: PlatformOption[] = [
   {
     id: "naver_web",
