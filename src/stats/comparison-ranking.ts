@@ -1,4 +1,6 @@
 export type ComparisonMetric = "searchResults" | "trend";
+/** The comparison table opens sorted by relative search interest, highest first. */
+export const DEFAULT_COMPARISON_METRIC: ComparisonMetric = "trend";
 export interface RankableRow { university: string; searchResults: number | null; trend: number | null }
 
 /** Competition ranking (1, 2, 2, 4) by a metric, highest first; missing values get no rank. */

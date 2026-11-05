@@ -1,12 +1,12 @@
 "use client";
 import { useMemo, useState } from "react";
-import { rankBy, sortBy, type ComparisonMetric, type RankableRow } from "../../stats/comparison-ranking";
+import { DEFAULT_COMPARISON_METRIC, rankBy, sortBy, type ComparisonMetric, type RankableRow } from "../../stats/comparison-ranking";
 
 const HOME = "혜전대학교";
 
 /** University comparison with a dedicated rank column; headers toggle metric sort. */
 export function ComparisonTable({ rows }: { rows: RankableRow[] }) {
-  const [key, setKey] = useState<ComparisonMetric>("searchResults");
+  const [key, setKey] = useState<ComparisonMetric>(DEFAULT_COMPARISON_METRIC);
   const [direction, setDirection] = useState<"desc" | "asc">("desc");
   const activeRank = useMemo(() => rankBy(rows, key), [rows, key]);
   const sorted = useMemo(() => sortBy(rows, key, direction), [rows, key, direction]);

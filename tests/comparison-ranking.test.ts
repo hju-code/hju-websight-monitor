@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rankBy, sortBy } from "../src/stats/comparison-ranking";
+import { DEFAULT_COMPARISON_METRIC, rankBy, sortBy } from "../src/stats/comparison-ranking";
 
 const rows = [
   { university: "A", searchResults: 100, trend: 50 },
@@ -20,12 +20,13 @@ test("sorts both directions and always keeps missing values last", () => {
   assert.deepEqual(sortBy(rows, "searchResults", "desc").map(r => r.university), ["B", "C", "A", "D"]);
 });
 
-test("default comparison view ranks by search results descending", () => {
-  const ordered = sortBy(rows, "searchResults", "desc");
-  const ranks = rankBy(rows, "searchResults");
-  assert.deepEqual(ordered.map((r) => r.university), ["B", "C", "A", "D"]);
-  assert.equal(ranks.get("B"), 1);
+test("default comparison view ranks by relative interest descending", () => {
+  assert.equal(DEFAULT_COMPARISON_METRIC, "trend");
+  const ordered = sortBy(rows, DEFAULT_COMPARISON_METRIC, "desc");
+  const ranks = rankBy(rows, DEFAULT_COMPARISON_METRIC);
+  assert.deepEqual(ordered.map((r) => r.university), ["C", "A", "D", "B"]);
   assert.equal(ranks.get("C"), 1);
-  assert.equal(ranks.get("A"), 3);
-  assert.equal(ranks.get("D"), undefined);
+  assert.equal(ranks.get("A"), 2);
+  assert.equal(ranks.get("D"), 3);
+  assert.equal(ranks.get("B"), undefined);
 });
