@@ -19,15 +19,33 @@ export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
 node -v                      # 20.9 이상 (22 권장)
 docker ps --format '{{.Names}}\t{{.Ports}}'   # 기존 DB 컨테이너 이름·포트 확인
 ss -ltn | grep -E ':(3040|5433)\b' || echo "3040, 5433 비어 있음"
-timedatectl | grep "Time zone"                # Asia/Seoul 이어야 cron 시각이 맞다
+timedatectl | grep "Time zone"                # 34번은 Etc/UTC → cron.server34 는 UTC 시각으로 적혀 있다(서버 시간대는 바꾸지 않는다)
 curl -sS -o /dev/null -w "%{http_code}\n" https://openapi.naver.com/   # 바깥 연결 확인
 ```
 
 ## 1. 코드 올리기 (이 저장소, 브랜치 `server34-subpath`)
 
+저장소가 비공개이므로 서버에 **읽기 전용 배포 키**를 만든다. GitHub 배포 키는 저장소마다 하나씩이라
+WebSight 와 번역 저장소용 키를 따로 만들고 `~/.ssh/config` 별칭으로 나눈다(IR 의 `github-hju-ir-code` 와 같은 방식).
+
+```bash
+ssh-keygen -t ed25519 -N "" -C "server34 websight deploy (read-only)" -f ~/.ssh/github_websight
+cat >> ~/.ssh/config <<'EOF'
+
+Host github-websight
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/github_websight
+  IdentitiesOnly yes
+EOF
+chmod 600 ~/.ssh/config
+cat ~/.ssh/github_websight.pub      # 이 한 줄(공개키)을 GitHub 저장소 Settings → Deploy keys 에 "Allow write access" 끄고 등록
+ssh -T git@github-websight          # "successfully authenticated" 나오면 성공
+```
+
 ```bash
 sudo mkdir -p /opt/hju && sudo chown $USER:$USER /opt/hju
-cd /opt/hju && git clone -b server34-subpath <저장소 URL> hju-websight-monitor
+cd /opt/hju && git clone -b server34-subpath git@github-websight:namhjelec0-afk/hju-websight-monitor.git hju-websight-monitor
 cd hju-websight-monitor && chmod +x deploy/*.sh
 ```
 
@@ -100,9 +118,12 @@ curl -s http://127.0.0.1:3040/websight/api/health
 
 ## 7. Nginx (초청장 설정 파일에 경로 추가)
 
+34번의 `invite.hj.ac.kr.conf` 에는 `listen 80` 블록 하나만 있다. HTTPS 는 앞단(전산소 프록시, 응답 헤더 `Server: openresty`)이
+처리하고 34번에는 http 로 들어온다. 그래서 블록은 **80 블록 안**에 넣고, `X-Forwarded-Proto` 는 `https` 로 고정한다.
+
 ```bash
 sudo cp /etc/nginx/conf.d/invite.hj.ac.kr.conf ~/invite.hj.ac.kr.conf.bak-$(date +%Y%m%d)
-sudo nano /etc/nginx/conf.d/invite.hj.ac.kr.conf     # deploy/nginx-websight-location.conf 블록을 location / 위에
+sudo nano /etc/nginx/conf.d/invite.hj.ac.kr.conf     # deploy/nginx-websight-location.conf 블록을 listen 80 블록의 location / 위에
 sudo nginx -t && sudo systemctl reload nginx
 curl -s https://invite.hj.ac.kr/websight/api/health
 curl -s -o /dev/null -w "%{http_code}\n" https://invite.hj.ac.kr/     # 초청장 그대로인지
