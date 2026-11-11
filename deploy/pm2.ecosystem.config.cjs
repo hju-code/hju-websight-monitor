@@ -11,6 +11,9 @@ module.exports = {
       cwd: process.env.WEBSIGHT_ROOT || "/opt/hju/hju-websight-monitor",
       script: "node_modules/next/dist/bin/next",
       args: "start -H 127.0.0.1 -p 3040",
+      // pdfjs-dist 6 needs Node 22+ (Promise.withResolvers). Server34's default node is 20,
+      // so start with:  WEBSIGHT_NODE="$(nvm which 22)" pm2 start deploy/pm2.ecosystem.config.cjs
+      interpreter: process.env.WEBSIGHT_NODE || "node",
       exec_mode: "fork",
       instances: 1,
       env: {

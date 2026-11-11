@@ -16,7 +16,7 @@
 
 ```bash
 export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
-node -v                      # 20.9 이상 (22 권장)
+nvm ls 22 || nvm install 22  # PDF 추출(pdfjs-dist 6)에 Node 22 필요. 서버 기본 Node(20)는 바꾸지 않고 WebSight 만 22로 실행
 docker ps --format '{{.Names}}\t{{.Ports}}'   # 기존 DB 컨테이너 이름·포트 확인
 ss -ltn | grep -E ':(3040|5433)\b' || echo "3040, 5433 비어 있음"
 timedatectl | grep "Time zone"                # 34번은 Etc/UTC → cron.server34 는 UTC 시각으로 적혀 있다(서버 시간대는 바꾸지 않는다)
@@ -108,12 +108,16 @@ nano .env.production.local
 
 ## 6. 빌드·실행
 
+서버 기본 Node 는 20 이지만 WebSight 는 Node 22 로 설치·검사·실행한다(PDF 추출 라이브러리 요구).
+
 ```bash
-npm ci
-npm test
-npm run build
-pm2 start deploy/pm2.ecosystem.config.cjs && pm2 save
-curl -s http://127.0.0.1:3040/websight/api/health
+export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
+nvm exec 22 npm ci
+nvm exec 22 npm test          # "# fail 0" 확인
+nvm exec 22 npm run build     # 끝에 경로 목록이 나와야 한다(.next/BUILD_ID 생성)
+WEBSIGHT_NODE="$(nvm which 22)" pm2 start deploy/pm2.ecosystem.config.cjs && pm2 save
+sleep 5; curl -s http://127.0.0.1:3040/websight/api/health
+pm2 describe hju-websight-monitor | grep "interpreter path"   # v22 경로여야 한다
 ```
 
 ## 7. Nginx (초청장 설정 파일에 경로 추가)
@@ -147,8 +151,9 @@ bash deploy/backup-db.sh
 ## 업데이트
 
 ```bash
+export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
 cd /opt/hju/hju-websight-monitor && git pull
-npm ci && npm test && npm run build
+nvm exec 22 npm ci && nvm exec 22 npm test && nvm exec 22 npm run build
 pm2 restart hju-websight-monitor --update-env
 ```
 
