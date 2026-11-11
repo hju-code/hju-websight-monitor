@@ -9,7 +9,15 @@ set -euo pipefail
 FILE="${1:?사용법: import-neon-dump.sh <백업파일>}"
 NAME="${DB_CONTAINER:-hju-websight-db}"
 [ -f "$FILE" ] || { echo "파일 없음: $FILE"; exit 1; }
+[ -s "$FILE" ] || { echo "백업 파일이 비어 있습니다(0바이트): $FILE — pg_dump 가 실패했습니다. 아무것도 지우지 않고 멈춥니다."; exit 1; }
 psql_owner() { docker exec -i "$NAME" psql -v ON_ERROR_STOP=1 -U websight_owner -d websight "$@"; }
+
+# 지우기 전에 백업 파일이 읽히는지 먼저 확인한다
+case "$FILE" in
+  *.sql.gz) gzip -t "$FILE" || { echo "gzip 파일이 손상됐습니다. 멈춥니다."; exit 1; } ;;
+  *.sql)    : ;;
+  *)        docker exec -i "$NAME" pg_restore -l < "$FILE" > /dev/null || { echo "pg_restore 로 읽을 수 없는 파일입니다. 아무것도 지우지 않고 멈춥니다."; exit 1; } ;;
+esac
 
 existing="$(psql_owner -tAc "SELECT coalesce((SELECT count(*) FROM websight.accounts),0) + coalesce((SELECT count(*) FROM websight.app_state),0)" 2>/dev/null || echo 0)"
 if [ "${existing:-0}" != "0" ]; then
@@ -23,7 +31,10 @@ psql_owner -c "DROP SCHEMA IF EXISTS websight CASCADE"
 case "$FILE" in
   *.sql.gz) gunzip -c "$FILE" | sed -E '/^(ALTER .* OWNER TO|GRANT |REVOKE )/d' | psql_owner ;;
   *.sql)    sed -E '/^(ALTER .* OWNER TO|GRANT |REVOKE )/d' "$FILE" | psql_owner ;;
-  *)        docker exec -i "$NAME" pg_restore --no-owner --no-acl --exit-on-error -n websight -U websight_owner -d websight < "$FILE" ;;
+  *)
+    # pg_restore -n 은 스키마 자체(CREATE SCHEMA)를 빼고 복원한다. 덤프(pg_dump -n websight)에 스키마 생성이
+    # 들어 있으므로 -n 없이 복원해 스키마부터 만든다.
+    docker exec -i "$NAME" pg_restore --no-owner --no-acl --exit-on-error -U websight_owner -d websight < "$FILE" ;;
 esac
 
 psql_owner <<'SQL'

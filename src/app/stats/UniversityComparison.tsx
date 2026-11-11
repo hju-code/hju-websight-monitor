@@ -2,19 +2,30 @@ import { unstable_cache } from "next/cache";
 import { collectUniversityComparison } from "../../collectors/university-comparison";
 import { ComparisonTable } from "./ComparisonTable";
 
-/** Cache only successful fetches. Missing keys are checked outside so null is never stored. */
-const cachedComparison = unstable_cache(
-  async () => {
-    const clientId = process.env.NAVER_CLIENT_ID;
-    const clientSecret = process.env.NAVER_CLIENT_SECRET;
-    if (!clientId || !clientSecret) {
-      throw new Error("NAVER API credentials are not configured");
-    }
-    return collectUniversityComparison({ clientId, clientSecret, kakaoKey: process.env.KAKAO_REST_API_KEY || undefined, youtubeKey: process.env.YOUTUBE_API_KEY || undefined });
-  },
-  ["university-comparison-v3"],
-  { revalidate: 7 * 24 * 60 * 60 },
-);
+/**
+ * Cache only successful fetches for a week. A run where every Naver count failed throws instead of
+ * being stored, and the cache key carries which optional keys are configured, so adding the Daum or
+ * YouTube key shows up on the next view instead of after a week.
+ */
+function cachedComparison() {
+  const kakaoKey = process.env.KAKAO_REST_API_KEY || undefined;
+  const youtubeKey = process.env.YOUTUBE_API_KEY || undefined;
+  const keys = `daum:${kakaoKey ? 1 : 0},youtube:${youtubeKey ? 1 : 0}`;
+  return unstable_cache(
+    async () => {
+      const clientId = process.env.NAVER_CLIENT_ID;
+      const clientSecret = process.env.NAVER_CLIENT_SECRET;
+      if (!clientId || !clientSecret) {
+        throw new Error("NAVER API credentials are not configured");
+      }
+      const result = await collectUniversityComparison({ clientId, clientSecret, kakaoKey, youtubeKey });
+      if (result.rows.every(row => row.searchResults === null)) throw new Error("Naver search failed for every school");
+      return result;
+    },
+    ["university-comparison-v4", keys],
+    { revalidate: 7 * 24 * 60 * 60 },
+  )();
+}
 
 export async function UniversityComparison() {
   const configured = Boolean(process.env.NAVER_CLIENT_ID && process.env.NAVER_CLIENT_SECRET);
