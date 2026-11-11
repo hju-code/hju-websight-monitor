@@ -6,6 +6,7 @@ import { DAILY_CRON } from "../../../config/schedule";
 import { needsAnswerReview } from "../../../kin/review-queue";
 import Link from "next/link";
 import { PageHeader } from "../../../components/PageHeader";
+import { withBase } from "../../../config/base-path";
 
 export const dynamic = "force-dynamic";
 
@@ -49,9 +50,9 @@ export default async function AdminKinListPage() {
                     {new Date(q.detectedAt).toLocaleString("ko-KR")}
                   </td>
                   <td>
-                    <a href={`/admin/kin/${q.id}`}>나란히 검토</a>
+                    <a href={withBase(`/admin/kin/${q.id}`)}>나란히 검토</a>
                     {" · "}
-                    <a href={`/review/${q.id}`}>담당자 뷰</a>
+                    <a href={withBase(`/review/${q.id}`)}>담당자 뷰</a>
                   </td>
                 </tr>
               ))

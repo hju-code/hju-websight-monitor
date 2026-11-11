@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { KinQuestion } from "../kin/types";
 import { seoulToday } from "../kin/question-date";
+import { withBase } from "../config/base-path";
 export function KinReviewSplit({ question, departments }: { question: KinQuestion; departments: string[] }) {
   const [text, setText] = useState("");
   const [questionDate, setQuestionDate] = useState(question.questionDate ?? "");
@@ -14,7 +15,7 @@ export function KinReviewSplit({ question, departments }: { question: KinQuestio
   const [rewriteScope, setRewriteScope] = useState("university");
   async function saveQuestionDate() {
     if (questionDate === (question.questionDate ?? "")) return;
-    const response = await fetch("/api/kin/drafts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "set_question_date", questionId: question.id, questionDate }) });
+    const response = await fetch(withBase("/api/kin/drafts"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "set_question_date", questionId: question.id, questionDate }) });
     if (!response.ok) { const result = await response.json(); throw new Error(result.error || "질문 작성일을 저장하지 못했습니다."); }
   }
   async function saveDateOnly() {
@@ -26,7 +27,7 @@ export function KinReviewSplit({ question, departments }: { question: KinQuestio
     setBusy(true); setMessage("");
     try {
       if (action === "save") await saveQuestionDate();
-      const response = await fetch("/api/kin/drafts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, questionId: question.id, body: action === "ai_generate" && scope === "auto" ? "" : text, topic: action === "ai_generate" ? topic : undefined, department: action === "ai_generate" ? department : undefined, scope: action === "ai_generate" ? scope : undefined }) });
+      const response = await fetch(withBase("/api/kin/drafts"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, questionId: question.id, body: action === "ai_generate" && scope === "auto" ? "" : text, topic: action === "ai_generate" ? topic : undefined, department: action === "ai_generate" ? department : undefined, scope: action === "ai_generate" ? scope : undefined }) });
       const result = await response.json();
       if (!response.ok || !result.ok) { setMessage(result.error || result.errorMessage || "처리하지 못했습니다."); return; }
       if (action === "ai_generate") { setText(result.answer); setMessage("답변을 생성했습니다. 내용을 확인해 주세요."); }
@@ -42,7 +43,7 @@ export function KinReviewSplit({ question, departments }: { question: KinQuestio
     setBusy(true); setMessage("");
     try {
       if (answered) await saveQuestionDate();
-      const response = await fetch("/api/kin/drafts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: answered ? "mark_answered" : "clear_answered", questionId: question.id, body: answered ? text : undefined, answerDate: answered ? answerDate : undefined }) });
+      const response = await fetch(withBase("/api/kin/drafts"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: answered ? "mark_answered" : "clear_answered", questionId: question.id, body: answered ? text : undefined, answerDate: answered ? answerDate : undefined }) });
       const result = await response.json();
       if (!response.ok) { setMessage(result.error || "답변 상태를 저장하지 못했습니다."); return; }
       setMessage(answered ? "답변 확인 상태와 기록을 저장했습니다." : "답변 확인 표시를 해제했습니다."); router.refresh();
@@ -53,7 +54,7 @@ export function KinReviewSplit({ question, departments }: { question: KinQuestio
     setBusy(true); setMessage("");
     try {
       await saveQuestionDate();
-      const response = await fetch("/api/kin/drafts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "mark_not_needed", questionId: question.id }) });
+      const response = await fetch(withBase("/api/kin/drafts"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "mark_not_needed", questionId: question.id }) });
       const result = await response.json();
       if (!response.ok) { setMessage(result.error || "상태를 저장하지 못했습니다."); return; }
       setMessage("답변 필요없음으로 표시했습니다. 답변 기록에서 확인할 수 있습니다."); router.refresh();

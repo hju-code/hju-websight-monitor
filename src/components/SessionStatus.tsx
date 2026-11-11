@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { withBase } from "../config/base-path";
 
 export function SessionStatus({ initialExpiry }: { initialExpiry: string }) {
   const [expiry, setExpiry] = useState(initialExpiry);
@@ -13,7 +14,7 @@ export function SessionStatus({ initialExpiry }: { initialExpiry: string }) {
     let cancelled = false;
     const timer = window.setTimeout(() => void (async () => {
       try {
-        const response = await fetch("/api/auth", { cache: "no-store" });
+        const response = await fetch(withBase("/api/auth"), { cache: "no-store" });
         const result = await response.json();
         if (cancelled) return;
         if (result.authenticated && result.expiresAt && Date.parse(result.expiresAt) > Date.now()) setExpiry(result.expiresAt);
@@ -25,7 +26,7 @@ export function SessionStatus({ initialExpiry }: { initialExpiry: string }) {
   async function refresh() {
     setBusy(true); setError("");
     try {
-      const response = await fetch("/api/auth", { method: "PATCH" });
+      const response = await fetch(withBase("/api/auth"), { method: "PATCH" });
       const result = await response.json();
       if (response.status === 401) { router.replace("/login?expired=1"); router.refresh(); return; }
       if (!response.ok) throw new Error(result.error || "시간을 연장하지 못했습니다.");

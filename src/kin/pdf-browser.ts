@@ -1,9 +1,10 @@
+import { withBase } from "../config/base-path";
 export async function extractPdfInBrowser(file: File) {
   if (file.size > 50 * 1024 * 1024) throw new Error("PDF는 50MB 이하로 올려 주세요.");
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (new TextDecoder().decode(bytes.slice(0, 5)) !== "%PDF-") throw new Error("올바른 PDF 파일을 선택해 주세요.");
   const pdfjs = await import("pdfjs-dist");
-  pdfjs.GlobalWorkerOptions.workerSrc = "/api/pdf-worker";
+  pdfjs.GlobalWorkerOptions.workerSrc = withBase("/api/pdf-worker");
   const task = pdfjs.getDocument({ data: bytes, useSystemFonts: true });
   try {
     const pdf = await task.promise;

@@ -3,11 +3,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PasswordInput } from "./PasswordInput";
 import type { Account } from "../auth/password-service";
+import { withBase } from "../config/base-path";
 export function UserManagement({ users }: { users: Account[] }) {
   const router = useRouter(); const [message, setMessage] = useState(""); const [busy, setBusy] = useState(false);
   async function send(body: Record<string, unknown>) {
     setBusy(true); setMessage("");
-    try { const res = await fetch("/api/users", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); const out = await res.json(); setMessage(res.ok ? "저장했습니다." : out.error || "저장하지 못했습니다."); if (res.ok) router.refresh(); return res.ok; }
+    try { const res = await fetch(withBase("/api/users"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); const out = await res.json(); setMessage(res.ok ? "저장했습니다." : out.error || "저장하지 못했습니다."); if (res.ok) router.refresh(); return res.ok; }
     catch { setMessage("서버에 연결하지 못했습니다."); } finally { setBusy(false); }
   }
   function create(e: React.FormEvent<HTMLFormElement>) { e.preventDefault(); const form = e.currentTarget; const f = new FormData(form); if (f.get("password") !== f.get("passwordConfirmation")) { setMessage("비밀번호가 일치하지 않습니다. 다시 확인해 주세요."); return; } void send({ action: "create", email: f.get("email"), name: f.get("name"), password: f.get("password") }).then(ok => { if (ok) form.reset(); }); }

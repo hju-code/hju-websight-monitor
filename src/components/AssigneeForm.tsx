@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { withBase } from "../config/base-path";
 
 export function AssigneeForm() {
   const router = useRouter();
@@ -13,7 +14,7 @@ export function AssigneeForm() {
     setBusy(true);
     const form = e.currentTarget;
     const fd = new FormData(form);
-    const res = await fetch("/api/assignees", {
+    const res = await fetch(withBase("/api/assignees"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

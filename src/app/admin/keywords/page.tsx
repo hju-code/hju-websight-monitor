@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { KeywordForm } from "../../../components/KeywordForm";
 import { listAssignees, listKeywordsFromStore } from "../../../db/store";
 import { PageHeader } from "../../../components/PageHeader";
+import { withBase } from "../../../config/base-path";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export default async function AdminKeywordsPage() {
                       : "미지정"}
                   </td>
                   <td>
-                    <a href="/admin/assignees">담당 지정</a>
+                    <a href={withBase("/admin/assignees")}>담당 지정</a>
                   </td>
                 </tr>
               );

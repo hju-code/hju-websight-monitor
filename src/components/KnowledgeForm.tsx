@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { extractPdfInBrowser } from "../kin/pdf-browser";
+import { withBase } from "../config/base-path";
 
 export function KnowledgeForm() {
   const router = useRouter();
@@ -17,7 +18,7 @@ export function KnowledgeForm() {
     e.preventDefault(); setDepartmentBusy(true); setDepartmentMsg(null);
     const form = e.currentTarget; const data = new FormData(form); data.set("category", "department");
     try {
-      const res = await fetch("/api/knowledge", { method: "POST", body: data });
+      const res = await fetch(withBase("/api/knowledge"), { method: "POST", body: data });
       const result = await res.json();
       if (!res.ok) { setDepartmentMsg(result.error || "학과 정보를 저장하지 못했습니다."); return; }
       setDepartmentMsg("학과 정보를 저장했습니다."); form.reset(); router.refresh();
@@ -33,7 +34,7 @@ export function KnowledgeForm() {
       setPdfMsg("PDF에서 글자를 읽고 있습니다. 잠시 기다려 주세요.");
       const extracted = await extractPdfInBrowser(file);
       setPdfMsg("검색 자료를 만들고 있습니다. 잠시 기다려 주세요.");
-      const res = await fetch("/api/knowledge/pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: file.name, ...extracted }) });
+      const res = await fetch(withBase("/api/knowledge/pdf"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: file.name, ...extracted }) });
       const result = await res.json().catch(() => ({ error: "서버에서 응답을 읽지 못했습니다. 잠시 후 다시 시도해 주세요." }));
       if (!res.ok) { setPdfMsg(result.error || "PDF 등록에 실패했습니다."); return; }
       setPdfMsg(`등록 완료: ${result.sectionCount}개 구간을 검색할 수 있습니다.${result.emptyPages ? ` 글자가 거의 없는 ${result.emptyPages}쪽은 누락됐을 수 있으니 OCR 처리 후 확인해 주세요.` : ""}`); form.reset(); router.refresh();
@@ -48,7 +49,7 @@ export function KnowledgeForm() {
     const fd = new FormData(form);
     let json: { ok?: boolean; error?: string };
     try {
-      const res = await fetch("/api/knowledge", { method: "POST", body: fd });
+      const res = await fetch(withBase("/api/knowledge"), { method: "POST", body: fd });
       json = await res.json();
     } catch { setBusy(false); setMsg("서버에 연결하지 못했습니다."); return; }
     setBusy(false);

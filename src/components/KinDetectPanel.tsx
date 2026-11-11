@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { withBase } from "../config/base-path";
 
 /** `compact` shows only the run button, for the review page summary bar. */
 export function KinDetectPanel({ latestQuestionId, answerBase = "/admin/kin", compact = false }: { latestQuestionId?: string; answerBase?: string; compact?: boolean }) {
@@ -13,7 +14,7 @@ export function KinDetectPanel({ latestQuestionId, answerBase = "/admin/kin", co
     setBusy(true);
     setMsg(null);
     try {
-      const res = await fetch("/api/kin/detect", { method: "POST" });
+      const res = await fetch(withBase("/api/kin/detect"), { method: "POST" });
       const json = (await res.json()) as {
         ok?: boolean;
         added?: number;

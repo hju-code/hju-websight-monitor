@@ -6,6 +6,7 @@ import { LogoutButton } from "../components/LogoutButton";
 import { SessionStatus } from "../components/SessionStatus";
 import { MainTabs } from "../components/MainTabs";
 import "./globals.css";
+import { withBase } from "../config/base-path";
 export const metadata: Metadata = { title: "혜전대학교 WebSight", description: "혜전대학교 웹 검색 현황과 지식iN 검토" };
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const session = await getCurrentSession();
@@ -15,7 +16,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return <html lang="ko"><body><div className="site-shell">
     <header className="site-header">
       <div className="header-inner">
-        <Link href="/stats" className="brand-lockup"><Image className="university-logo" src="/hyejeon-logo.png" alt="혜전대학교" width={180} height={50} priority /><span className="brand-service">WebSight</span></Link>
+        <Link href="/stats" className="brand-lockup"><Image className="university-logo" src={withBase("/hyejeon-logo.png")} alt="혜전대학교" width={180} height={50} priority /><span className="brand-service">WebSight</span></Link>
         <div className="account-nav">{user && session ? <>
           <span className="account-identity"><span className="account-avatar" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span><span className="account-text"><span className="account-name">{name}</span><span className="account-role">{user.role === "admin" ? "관리자" : "사용자"}{user.displayName ? ` · ${user.email}` : ""}</span></span></span>
           <SessionStatus initialExpiry={session.expiresAt} />

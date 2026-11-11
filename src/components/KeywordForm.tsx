@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { withBase } from "../config/base-path";
 
 export function KeywordForm() {
   const router = useRouter();
@@ -13,7 +14,7 @@ export function KeywordForm() {
     setBusy(true);
     const form = e.currentTarget;
     const fd = new FormData(form);
-    const res = await fetch("/api/keywords", {
+    const res = await fetch(withBase("/api/keywords"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ phrase: String(fd.get("phrase")) }),

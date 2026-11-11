@@ -2,13 +2,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PasswordInput } from "../../components/PasswordInput";
+import { withBase } from "../../config/base-path";
 export default function PasswordPage() {
   const router = useRouter(); const [message, setMessage] = useState(""); const [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); const data = new FormData(e.currentTarget); setBusy(true); setMessage("");
     if (data.get("next") !== data.get("confirm")) { setMessage("새 비밀번호가 일치하지 않습니다."); setBusy(false); return; }
     try {
-      const response = await fetch("/api/auth/password", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ current: data.get("current"), next: data.get("next") }) });
+      const response = await fetch(withBase("/api/auth/password"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ current: data.get("current"), next: data.get("next") }) });
       const result = await response.json();
       if (!response.ok) { setMessage(result.error || "변경하지 못했습니다."); return; }
       router.push("/login?passwordChanged=1"); router.refresh();

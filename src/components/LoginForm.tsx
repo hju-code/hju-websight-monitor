@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PasswordInput } from "./PasswordInput";
+import { withBase } from "../config/base-path";
 export function LoginForm() {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -11,7 +12,7 @@ export function LoginForm() {
     const data = new FormData(e.currentTarget);
     setBusy(true); setError("");
     try {
-      const response = await fetch("/api/auth", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: data.get("email"), password: data.get("password") }) });
+      const response = await fetch(withBase("/api/auth"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: data.get("email"), password: data.get("password") }) });
       const result = await response.json();
       if (!response.ok) { setError(result.error || "로그인하지 못했습니다."); return; }
       router.push(result.redirect); router.refresh();

@@ -1,13 +1,14 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { withBase } from "../config/base-path";
 /** `compact` renders the short label used in summary bars. */
 export function CollectButton({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false); const [message, setMessage] = useState("");
   async function run() {
     setBusy(true); setMessage("");
-    try { const response = await fetch("/api/runs", { method: "POST" }); const body = await response.json();
+    try { const response = await fetch(withBase("/api/runs"), { method: "POST" }); const body = await response.json();
       if (!response.ok || !body.ok) setMessage(body.error || "수집을 완료하지 못했습니다. 서버 설정을 확인해 주세요.");
       else if (body.failures) setMessage(`수집 완료: ${body.failures}건의 오류가 있습니다. API 설정을 확인해 주세요.`);
       else setMessage("수집을 완료했습니다.");

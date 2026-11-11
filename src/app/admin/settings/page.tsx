@@ -7,6 +7,7 @@ import {
 } from "../../../components/SettingsPlatformForm";
 import { getSettings } from "../../../db/store";
 import { PageHeader } from "../../../components/PageHeader";
+import { withBase } from "../../../config/base-path";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,7 @@ export default async function AdminSettingsPage() {
         />
       </section>
 
-      <section className="panel"><h2>계정 보안</h2><p>관리자는 사용자 계정을 관리하고 비밀번호를 초기화할 수 있습니다.</p><a href="/admin/users">사용자 계정 관리</a></section>
+      <section className="panel"><h2>계정 보안</h2><p>관리자는 사용자 계정을 관리하고 비밀번호를 초기화할 수 있습니다.</p><a href={withBase("/admin/users")}>사용자 계정 관리</a></section>
     </>
   );
 }

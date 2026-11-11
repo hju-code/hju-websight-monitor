@@ -4,6 +4,7 @@ import { KnowledgeForm } from "../../../components/KnowledgeForm";
 import { listKnowledge } from "../../../db/store";
 import { KnowledgeStatusButton } from "../../../components/KnowledgeStatusButton";
 import { PageHeader } from "../../../components/PageHeader";
+import { withBase } from "../../../config/base-path";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,7 @@ export default async function AdminKnowledgePage() {
               {k.sections?.length ? <details><summary>추출 내용 검토</summary><p className="muted">PDF에서 읽은 내용을 구간별로 보여 줍니다. 겹치는 문장이 있을 수 있습니다.</p>{k.sections.map((section, i) => <details key={i}><summary>구간 {i + 1}</summary><p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{section.text}</p></details>)}</details> : null}
               {!k.embedding && !k.sections?.length && <p className="muted">기존 자료: AI 검색 정보가 없습니다. 새로 등록해 주세요.</p>}
               {k.images?.length ? <p className="muted">첨부 사진 {k.images.length}장 보관됨</p> : null}
-              {k.images?.map((_, i) => <p key={i}><a href={`/api/knowledge/image?id=${encodeURIComponent(k.id)}&index=${i}`} target="_blank" rel="noopener noreferrer">첨부 사진 {i + 1} 보기</a></p>)}
+              {k.images?.map((_, i) => <p key={i}><a href={withBase(`/api/knowledge/image?id=${encodeURIComponent(k.id)}&index=${i}`)} target="_blank" rel="noopener noreferrer">첨부 사진 {i + 1} 보기</a></p>)}
               <KnowledgeStatusButton id={k.id} title={k.title} active={k.isActive} />
             </article>
           ))}

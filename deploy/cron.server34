@@ -1,0 +1,9 @@
+# crontab -e  (앱을 실행하는 계정)
+# Vercel 일정과 같게 맞춘다: 매일 06:15 KST(지식iN 만료·자동 감지), 매주 월요일 06:45 KST(검색 순위 수집).
+# 서버 시간대가 Asia/Seoul 이 아니면 CRON_TZ 줄이 시간을 맞춘다(cronie). Debian/Ubuntu cron 은 CRON_TZ 를 무시하므로
+#   timedatectl 로 시간대를 먼저 확인한다.
+CRON_TZ=Asia/Seoul
+15 6 * * * bash /opt/hju/hju-websight-monitor/deploy/run-cron.sh daily  >> $HOME/hju-websight-cron.log 2>&1
+45 6 * * 1 bash /opt/hju/hju-websight-monitor/deploy/run-cron.sh weekly >> $HOME/hju-websight-cron.log 2>&1
+# DB 백업(매일 03:50) — deploy/server34-db.md
+50 3 * * * bash /opt/hju/hju-websight-monitor/deploy/backup-db.sh >> $HOME/hju-websight-backup.log 2>&1

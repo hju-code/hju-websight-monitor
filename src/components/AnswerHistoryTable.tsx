@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { isWithinQuestionDates } from "../kin/question-date";
+import { withBase } from "../config/base-path";
 
 export type HistoryRow = { id: string; title: string; questionDate?: string; questionUrl?: string; reviewId?: string; body: string; createdAt: string; savedBy?: string; deletedAt?: string };
 export function AnswerHistoryTable({ records, email, isAdmin }: { records: HistoryRow[]; email: string; isAdmin: boolean }) {
@@ -21,7 +22,7 @@ export function AnswerHistoryTable({ records, email, isAdmin }: { records: Histo
     if (!ids.length || !window.confirm(`${ids.length}개 기록을 ${action === "delete" ? "삭제 목록으로 이동" : "복원"}하시겠습니까?`)) return;
     setBusy(true); setMessage("");
     try {
-      const res = await fetch("/api/kin/history", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids, action }) });
+      const res = await fetch(withBase("/api/kin/history"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids, action }) });
       const result = await res.json();
       if (!res.ok) { setMessage(result.error || "처리하지 못했습니다."); return; }
       setSelected([]); setMessage(action === "delete" ? "선택한 기록을 삭제했습니다." : "선택한 기록을 복원했습니다."); router.refresh();

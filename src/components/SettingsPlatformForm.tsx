@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { PlatformCheckboxGroup } from "./PlatformCheckboxGroup";
 import type { EnabledPlatformsSetting } from "../config/platforms";
+import { withBase } from "../config/base-path";
 
 export function SettingsPlatformForm(props: {
   initial: EnabledPlatformsSetting;
@@ -17,7 +18,7 @@ export function SettingsPlatformForm(props: {
     setMsg(null);
     const fd = new FormData(e.currentTarget);
     const enabled = fd.getAll("enabled_platforms").map(String);
-    const res = await fetch("/api/settings", {
+    const res = await fetch(withBase("/api/settings"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -65,7 +66,7 @@ export function SettingsTosForm(props: {
     e.preventDefault();
     setBusy(true);
     const fd = new FormData(e.currentTarget);
-    const res = await fetch("/api/settings", {
+    const res = await fetch(withBase("/api/settings"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
