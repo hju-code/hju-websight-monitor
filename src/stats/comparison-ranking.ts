@@ -1,11 +1,14 @@
-export type CountMetric = "searchResults" | "daumResults" | "youtubeResults";
-export type ComparisonMetric = "overall" | "trend" | CountMetric;
-export const COUNT_METRICS: readonly CountMetric[] = ["searchResults", "daumResults", "youtubeResults"];
+import type { ComparisonRow, MonthlyMetric } from "../collectors/university-comparison";
+
+export type CountMetric = MonthlyMetric;
+/** searchResults (cumulative Naver web documents) can be sorted but never enters the overall rank. */
+export type ComparisonMetric = "overall" | "trend" | CountMetric | "searchResults";
+export const COUNT_METRICS: readonly CountMetric[] = ["newsMonthly", "blogMonthly", "daumMonthly", "youtubeMonthly"];
 /** The comparison table opens sorted by the overall rank. */
 export const DEFAULT_COMPARISON_METRIC: ComparisonMetric = "overall";
 
-export interface RankableRow { university: string; searchResults: number | null; daumResults: number | null; youtubeResults: number | null; trend: number | null }
-/** exposureRank: mean of the per-site count ranks. overallScore: mean of exposureRank and the interest rank (lower is better). */
+export type RankableRow = ComparisonRow;
+/** exposureRank: mean of the monthly count ranks. overallScore: mean of exposureRank and the interest rank (lower is better). */
 export interface ScoredRow extends RankableRow { exposureRank: number | null; overallScore: number | null }
 
 const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
@@ -20,8 +23,9 @@ function competitionRanks<T>(rows: readonly T[], key: (row: T) => string, value:
 }
 
 /**
- * Overall rank = half search exposure (average rank across Naver, Daum and YouTube counts, so no one
- * site's scale dominates) and half search interest (DataLab rank, which reflects real search demand).
+ * Overall rank for the evaluation month = half search exposure (average rank of new Naver news, Naver blog,
+ * Daum web and YouTube items in that month, so no one site's scale dominates) and half search interest
+ * (DataLab rank for the same month, which reflects real search demand).
  * A metric missing for any school is left out for every school, so schools are always compared on the same inputs.
  */
 export function scoreRows(rows: readonly RankableRow[]): ScoredRow[] {
