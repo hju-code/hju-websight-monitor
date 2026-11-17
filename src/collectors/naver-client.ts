@@ -13,7 +13,7 @@
 
 export type NaverApiMode = "hub" | "legacy";
 
-export type NaverSearchResource = "webkr" | "kin";
+export type NaverSearchResource = "webkr" | "kin" | "news" | "blog";
 
 const HUB_BASE = "https://naverapihub.apigw.ntruss.com";
 const LEGACY_BASE = "https://openapi.naver.com";

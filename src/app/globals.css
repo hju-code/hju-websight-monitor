@@ -743,3 +743,11 @@ input, textarea, select { min-height: 44px; }
 .comparison-table td { font-variant-numeric: tabular-nums; }
 .comparison-table .rank-cell { width: 3.5rem; white-space: nowrap; }
 .comparison-table tr.is-home td { background: color-mix(in srgb, var(--accent-soft) 55%, white); font-weight: 650; }
+
+/* —— University comparison: evaluation criteria box and reference column —— */
+.criteria-box { display: grid; gap: 6px; margin: 4px 0 16px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: #f7fafb; font-size: .9rem; }
+.criteria-box div { display: flex; gap: 12px; }
+.criteria-box dt { flex: none; min-width: 5.5em; font-weight: 700; color: var(--text); }
+.criteria-box dd { margin: 0; color: var(--text-secondary); line-height: 1.6; }
+.comparison-table .reference-cell { color: var(--muted); background: #fafbfc; }
+@media (max-width: 720px) { .criteria-box div { flex-direction: column; gap: 2px; } }

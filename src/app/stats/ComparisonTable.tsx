@@ -7,14 +7,19 @@ const HOME = "혜전대학교";
 const SORTS: { metric: ComparisonMetric; label: string }[] = [
   { metric: "overall", label: "종합" },
   { metric: "trend", label: "관심도" },
-  { metric: "searchResults", label: "네이버" },
-  { metric: "daumResults", label: "다음" },
-  { metric: "youtubeResults", label: "유튜브" },
+  { metric: "newsMonthly", label: "뉴스" },
+  { metric: "blogMonthly", label: "블로그" },
+  { metric: "daumMonthly", label: "다음" },
+  { metric: "youtubeMonthly", label: "유튜브" },
+  { metric: "searchResults", label: "누적(참고)" },
 ];
-const COUNT_COLUMNS: { metric: "searchResults" | "daumResults" | "youtubeResults"; label: string }[] = [
-  { metric: "searchResults", label: "네이버 웹문서" },
-  { metric: "daumResults", label: "다음 웹문서" },
-  { metric: "youtubeResults", label: "유튜브 영상" },
+type CountColumn = Exclude<ComparisonMetric, "overall" | "trend">;
+const COUNT_COLUMNS: { metric: CountColumn; label: string }[] = [
+  { metric: "newsMonthly", label: "네이버 뉴스" },
+  { metric: "blogMonthly", label: "네이버 블로그" },
+  { metric: "daumMonthly", label: "다음 웹문서" },
+  { metric: "youtubeMonthly", label: "유튜브 영상" },
+  { metric: "searchResults", label: "네이버 웹문서 누적(참고)" },
 ];
 
 /** University comparison: rank column follows the active sort; every metric shows its own rank beside the value. */
@@ -48,7 +53,7 @@ export function ComparisonTable({ rows }: { rows: RankableRow[] }) {
           <th scope="col">대학</th>
           {header("overall", "종합")}
           {header("trend", "상대 검색 관심도")}
-          {COUNT_COLUMNS.map(c => <th key={c.metric} scope="col" aria-sort={ariaSort(c.metric)}><button type="button" className="th-sort" onClick={() => choose(c.metric)}>{c.label} <span aria-hidden="true">{arrow(c.metric)}</span></button></th>)}
+          {COUNT_COLUMNS.map(c => <th key={c.metric} scope="col" className={c.metric === "searchResults" ? "reference-cell" : undefined} aria-sort={ariaSort(c.metric)}><button type="button" className="th-sort" onClick={() => choose(c.metric)}>{c.label} <span aria-hidden="true">{arrow(c.metric)}</span></button></th>)}
         </tr></thead>
         <tbody>
           {sorted.map(row => {
@@ -58,7 +63,7 @@ export function ComparisonTable({ rows }: { rows: RankableRow[] }) {
               <td>{row.university}</td>
               <td>{row.overallScore === null ? "—" : <>{sub("overall", row.university)}<span className="muted">평균 {row.overallScore.toFixed(1)}</span></>}</td>
               <td>{row.trend === null ? "조회 불가" : <>{sub("trend", row.university)}{row.trend.toFixed(1)}</>}</td>
-              {COUNT_COLUMNS.map(c => <td key={c.metric}>{row[c.metric] === null ? <span className="muted">{hasCount(c.metric) ? "조회 불가" : "키 없음"}</span> : <>{sub(c.metric, row.university)}{row[c.metric]!.toLocaleString("ko-KR")}</>}</td>)}
+              {COUNT_COLUMNS.map(c => <td key={c.metric} className={c.metric === "searchResults" ? "reference-cell" : undefined}>{row[c.metric] === null ? <span className="muted">{hasCount(c.metric) ? "조회 불가" : "키 없음"}</span> : <>{c.metric !== "searchResults" && sub(c.metric, row.university)}{row[c.metric]!.toLocaleString("ko-KR")}{c.metric !== "searchResults" && c.metric !== "youtubeMonthly" && row.capped?.[c.metric] ? "+" : ""}</>}</td>)}
             </tr>;
           })}
         </tbody>
