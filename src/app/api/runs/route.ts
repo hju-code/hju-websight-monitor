@@ -2,7 +2,9 @@ import { withCollectionLock } from "../../../jobs/exclusive";
 import { isSafeMutation } from "../../../auth/csrf";
 import { requireRole } from "../../../auth/session";
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { runCollectJob } from "../../../jobs/collect-run";
+import { UNIVERSITY_COMPARISON_TAG } from "../../../collectors/university-comparison";
 import { cooldownRemaining } from "../../../jobs/kin-detect";
 import { getLastCollectionRun } from "../../../db/repository";
 import { MANUAL_COLLECT_COOLDOWN_MINUTES } from "../../../config/schedule";
@@ -37,6 +39,8 @@ export async function POST(req: NextRequest) {
     });
     if (!locked.acquired || !locked.value) return NextResponse.json({ ok: false, error: "이미 수집 중입니다. 잠시 후 다시 시도해 주세요." }, { status: 409 });
     if (locked.value.kind === "cooldown") return NextResponse.json({ ok: false, error: `최근 수집 결과가 있습니다. ${locked.value.minutes}분 후 다시 시도해 주세요.` }, { status: 429, headers: { "retry-after": String(locked.value.minutes * 60) } });
+    // A manual run also refreshes the university comparison: the next page view fetches it again instead of reusing the weekly copy.
+    if (!dry) revalidateTag(UNIVERSITY_COMPARISON_TAG, { expire: 0 });
     return NextResponse.json({
       ok: true,
       dry,
