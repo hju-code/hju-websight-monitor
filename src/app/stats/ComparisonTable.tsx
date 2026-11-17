@@ -29,7 +29,12 @@ export function ComparisonTable({ rows }: { rows: RankableRow[] }) {
   const scored = useMemo(() => scoreRows(rows), [rows]);
   const ranks = useMemo(() => Object.fromEntries(SORTS.map(s => [s.metric, rankBy(scored, s.metric)])) as Record<ComparisonMetric, Map<string, number>>, [scored]);
   const sorted = useMemo(() => sortBy(scored, key, direction), [scored, key, direction]);
-  const hasCount = (metric: ComparisonMetric) => scored.some(r => metric !== "overall" && r[metric] !== null);
+  // Only Daum and YouTube use keys of their own; an all-empty Naver column means the API call failed (e.g. no permission).
+  const missingLabel = (metric: ComparisonMetric) => {
+    const allEmpty = !scored.some(r => metric !== "overall" && r[metric] !== null);
+    if (!allEmpty) return "조회 불가";
+    return metric === "daumMonthly" || metric === "youtubeMonthly" ? "키 없음" : "조회 불가(API 권한 확인)";
+  };
 
   function choose(next: ComparisonMetric) {
     if (key === next) setDirection(d => (d === "desc" ? "asc" : "desc"));
@@ -63,7 +68,7 @@ export function ComparisonTable({ rows }: { rows: RankableRow[] }) {
               <td>{row.university}</td>
               <td>{row.overallScore === null ? "—" : <>{sub("overall", row.university)}<span className="muted">평균 {row.overallScore.toFixed(1)}</span></>}</td>
               <td>{row.trend === null ? "조회 불가" : <>{sub("trend", row.university)}{row.trend.toFixed(1)}</>}</td>
-              {COUNT_COLUMNS.map(c => <td key={c.metric} className={c.metric === "searchResults" ? "reference-cell" : undefined}>{row[c.metric] === null ? <span className="muted">{hasCount(c.metric) ? "조회 불가" : "키 없음"}</span> : <>{c.metric !== "searchResults" && sub(c.metric, row.university)}{row[c.metric]!.toLocaleString("ko-KR")}{c.metric !== "searchResults" && c.metric !== "youtubeMonthly" && row.capped?.[c.metric] ? "+" : ""}</>}</td>)}
+              {COUNT_COLUMNS.map(c => <td key={c.metric} className={c.metric === "searchResults" ? "reference-cell" : undefined}>{row[c.metric] === null ? <span className="muted">{missingLabel(c.metric)}</span> : <>{c.metric !== "searchResults" && sub(c.metric, row.university)}{row[c.metric]!.toLocaleString("ko-KR")}{c.metric !== "searchResults" && c.metric !== "youtubeMonthly" && row.capped?.[c.metric] ? "+" : ""}</>}</td>)}
             </tr>;
           })}
         </tbody>

@@ -1,5 +1,5 @@
 import { unstable_cache } from "next/cache";
-import { collectUniversityComparison, MONTHLY_CAP } from "../../collectors/university-comparison";
+import { collectUniversityComparison, MONTHLY_CAP, UNIVERSITY_COMPARISON_TAG } from "../../collectors/university-comparison";
 import { ComparisonTable } from "./ComparisonTable";
 
 /**
@@ -22,8 +22,8 @@ function cachedComparison() {
       if (result.rows.every(row => row.searchResults === null && row.newsMonthly === null)) throw new Error("Naver search failed for every school");
       return result;
     },
-    ["university-comparison-v5-monthly", keys],
-    { revalidate: 7 * 24 * 60 * 60 },
+    ["university-comparison-v6-monthly", keys],
+    { revalidate: 7 * 24 * 60 * 60, tags: [UNIVERSITY_COMPARISON_TAG] },
   )();
 }
 

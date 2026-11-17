@@ -4,6 +4,8 @@ export const UNIVERSITIES = ["혜전대학교", "백석문화대학교", "아주
 
 /** New documents per school in the evaluation month; these drive the exposure ranking. */
 export type MonthlyMetric = "newsMonthly" | "blogMonthly" | "daumMonthly" | "youtubeMonthly";
+/** Cache tag for the weekly comparison; a manual collection expires it so the next view fetches again. */
+export const UNIVERSITY_COMPARISON_TAG = "university-comparison";
 /** Newest-first lists are read up to this many items; a month beyond it is shown as "1,000건 이상". */
 export const MONTHLY_CAP = 1000;
 
