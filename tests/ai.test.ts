@@ -59,3 +59,11 @@ test("defaults to the supported model and gives reasoning models room to answer"
     if (oldModel !== undefined) process.env.OPENAI_RESPONSE_MODEL = oldModel;
   }
 });
+
+test("answers drop markdown that Naver Kin would show literally", async () => {
+  const { plainAnswerText } = await import("../src/kin/ai");
+  assert.equal(plainAnswerText("원서 접수는 **수시 1차가 9월 7일부터 9월 30일까지**, **수시 2차**입니다."), "원서 접수는 수시 1차가 9월 7일부터 9월 30일까지, 수시 2차입니다.");
+  assert.equal(plainAnswerText("## 실습 안내\n- 식음료 실습실 운영\n- `MICE` 분야"), "실습 안내\n- 식음료 실습실 운영\n- MICE 분야");
+  assert.equal(plainAnswerText("짝이 안 맞는 **기호"), "짝이 안 맞는 기호");
+  assert.equal(plainAnswerText("2*3=6, 학점 4.5 만점"), "2*3=6, 학점 4.5 만점");
+});
