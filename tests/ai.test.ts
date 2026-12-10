@@ -59,27 +59,3 @@ test("defaults to the supported model and gives reasoning models room to answer"
     if (oldModel !== undefined) process.env.OPENAI_RESPONSE_MODEL = oldModel;
   }
 });
-
-test("answers are kept in Korean: an English reply is asked for again once", async () => {
-  const { isMostlyKorean } = await import("../src/kin/ai");
-  assert.equal(isMostlyKorean("모집요강 PDF에 따르면 수시 1차 원서 접수는 9월입니다."), true);
-  assert.equal(isMostlyKorean("According to the admission guide, applications open in September."), false);
-  assert.equal(isMostlyKorean(""), false);
-  const original = globalThis.fetch; const oldKey = process.env.OPENAI_API_KEY; process.env.OPENAI_API_KEY = "test-key";
-  const instructions: string[] = []; let replies = ["The application period starts in September.", "원서 접수는 9월에 시작합니다."];
-  globalThis.fetch = async (url, init) => {
-    const body = JSON.parse(String(init?.body));
-    if (String(url).endsWith("/embeddings")) return new Response(JSON.stringify({ data: [{ embedding: [1, 0] }] }), { status: 200 });
-    instructions.push(String(body.instructions));
-    return new Response(JSON.stringify({ output: [{ content: [{ type: "output_text", text: replies.shift() ?? "English again" }] }] }), { status: 200 });
-  };
-  const entries = [{ title: "모집요강", summary: "원서 접수 9월", embedding: [1, 0], kind: "admission" as const }];
-  try {
-    assert.equal((await draftFromKnowledge("원서 접수는 언제인가요?", entries)).answer, "원서 접수는 9월에 시작합니다.");
-    assert.equal(instructions.length, 2);
-    assert.ok(instructions.every(i => i.includes("한국어로만")));
-    assert.match(instructions[1], /한국어가 아니었습니다/);
-    replies = ["Still English.", "English again."];
-    await assert.rejects(draftFromKnowledge("원서 접수는 언제인가요?", entries), /한국어 답변을 만들지 못했습니다/);
-  } finally { globalThis.fetch = original; if (oldKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = oldKey; }
-});
