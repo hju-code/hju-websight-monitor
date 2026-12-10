@@ -56,9 +56,11 @@ export async function POST(req: NextRequest) {
       const departments = [...new Set(knowledge.filter(k => k.category === "department" && k.departmentName && k.summary && k.embedding?.length).map(k => k.departmentName!))];
       let department = typeof body.department === "string" ? body.department.trim() : "";
       let scope = body.scope as "auto" | "university" | "department" | "both";
+      let notice = "";
       if (scope === "auto") {
         const detected = await detectDepartment(body.topic.trim(), departments);
-        if (detected.needsDepartment && !detected.department) return NextResponse.json({ error: "질문에 해당하는 학과 자료를 찾지 못했습니다. 관리자에게 학과 정보 등록을 요청해 주세요." }, { status: 400 });
+        // No matching department material: answer from the admission guide and say so, rather than refusing.
+        if (detected.needsDepartment && !detected.department) notice = "질문에 맞는 학과 자료가 등록되어 있지 않아 모집요강 등 대학 전체 자료로 작성했습니다. 학과 내용은 직접 확인해 주세요.";
         department = detected.department;
         scope = department ? "both" : "university";
       }
@@ -71,7 +73,7 @@ export async function POST(req: NextRequest) {
         return [];
       });
       const result = await draftFromKnowledge(body.topic.trim(), entries, department, scope, typeof body.body === "string" ? body.body.trim() : "");
-      return NextResponse.json({ ok: true, answer: result.answer });
+      return NextResponse.json({ ok: true, answer: result.answer, ...(notice ? { notice } : {}) });
     } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "초안을 생성하지 못했습니다." }, { status: 503 }); }
   }
   if (body.action === "save" && typeof body.body === "string") {
