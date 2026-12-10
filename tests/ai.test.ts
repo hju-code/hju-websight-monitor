@@ -89,3 +89,29 @@ test("answers speak for Hyejeon and are rewritten once if they admit missing mat
     assert.match(instructions[1], /없다는 표현이 있었습니다/);
   } finally { globalThis.fetch = original; if (oldKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = oldKey; }
 });
+test("the excluded department never reaches the model or the answer", async () => {
+  const { withoutRestricted, mentionsRestricted, ANSWER_INSTRUCTIONS } = await import("../src/kin/ai");
+  assert.match(ANSWER_INSTRUCTIONS, /호텔관광서비스과는 어떤 경우에도 언급하지/);
+  assert.equal(withoutRestricted("37 명불혜전, 혜전대학교 호텔관광서비스과 실무 중심의 교수진 편입학 현황"), "");
+  assert.equal(withoutRestricted("인문 사회 유통경영과 2 25 14 3 5 2 1 호텔관광서비스과 2 33 25 5 2 1 사회복지과 2 50 25 13 9 2 1 유아교육과 ★ 3 30"), "인문 사회 유통경영과 2 25 14 3 5 2 1 사회복지과 2 50 25 13 9 2 1 유아교육과 ★ 3 30");
+  assert.equal(withoutRestricted("호텔조리계열 편입학 진학: 경기대학교, 우송대학교"), "호텔조리계열 편입학 진학: 경기대학교, 우송대학교");
+  assert.equal(mentionsRestricted("호텔 관광 서비스과에서는"), true);
+  assert.equal(mentionsRestricted("호텔조리계열과 외식창업조리과"), false);
+  const original = globalThis.fetch; const oldKey = process.env.OPENAI_API_KEY; process.env.OPENAI_API_KEY = "test-key";
+  const sent: string[] = []; let replies = ["호텔관광서비스과도 있습니다.", "호텔조리계열을 권해 드립니다."];
+  globalThis.fetch = async (url, init) => {
+    if (String(url).endsWith("/embeddings")) return new Response(JSON.stringify({ data: [{ embedding: [1, 0] }] }), { status: 200 });
+    sent.push(String(JSON.parse(String(init?.body)).input[0].content[0].text));
+    return new Response(JSON.stringify({ output: [{ content: [{ type: "output_text", text: replies.shift() }] }] }), { status: 200 });
+  };
+  const entries = [
+    { title: "모집요강", summary: "37 명불혜전, 혜전대학교 호텔관광서비스과 소개", embedding: [1, 0], kind: "admission" as const },
+    { title: "모집요강", summary: "40 명불혜전, 혜전대학교 호텔조리계열 한식·양식 전공 선택", embedding: [1, 0], kind: "admission" as const },
+  ];
+  try {
+    assert.equal((await draftFromKnowledge("호텔 학과 있나요?", entries)).answer, "호텔조리계열을 권해 드립니다.");
+    assert.ok(sent.every(text => !mentionsRestricted(text.replace(/사용자가 입력한 질문:[^\n]*/, ""))));
+    replies = ["호텔관광서비스과가 있습니다.", "호텔관광서비스과를 권합니다."];
+    await assert.rejects(draftFromKnowledge("호텔 학과 있나요?", entries), /답변을 만들지 못했습니다/);
+  } finally { globalThis.fetch = original; if (oldKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = oldKey; }
+});
