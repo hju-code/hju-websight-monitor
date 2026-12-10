@@ -5,6 +5,10 @@
 공통 DDL: [`001_websight_schema.sql`](./001_websight_schema.sql)  
 선호: **어느 인스턴스든 schema `websight`** (+ role `websight_app`).
 
+## 주간 순위 기록 적용
+
+앱 배포 전에 기존 DB에 [`008_weekly_rank_history.sql`](./008_weekly_rank_history.sql)을 적용합니다. 이 파일은 기존 스냅샷 중 아직 남아 있는 정기 수집 기록을 보관 테이블로 복사하며, 여러 번 실행해도 중복되지 않습니다. 이미 삭제된 기록은 복구할 수 없습니다. 앱 DB 역할에 새 테이블의 SELECT, INSERT, UPDATE 권한도 필요합니다. 원본 스냅샷의 만료 정책은 그대로 유지됩니다.
+
 ## 후보 A — ai-helper / DB `academic` (문서상 1순위)
 
 | 항목 | 내용 |

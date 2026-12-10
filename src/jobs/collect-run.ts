@@ -177,7 +177,7 @@ export async function runCollectJob(opts?: {
       failures === 0 ? "ok" : failures < results.length ? "partial" : "failed";
     await finishRun(runId, status);
   } else if (persist && fileRows.length > 0) {
-    await appendRankSnapshots(fileRows);
+    await appendRankSnapshots(fileRows, triggeredBy);
   }
 
   return { runId, results, failures, enabled, skippedPlatforms };
