@@ -5,7 +5,7 @@
 import { randomBytes } from "crypto";
 import { resolveDatabaseUrl } from "../config/env";
 import { getPool } from "./pool";
-import { getLastCollectionRun, listKeywords, listRecentRanks } from "./repository";
+import { getLastCollectionRun, listKeywords, listRecentRanks, listWeeklyRanks } from "./repository";
 import type { AssignmentScope, WebSightUser } from "../auth/types";
 import { defaultEnabledPlatforms } from "../config/platforms";
 import { generateDraftFromKnowledge } from "../kin/draft";
@@ -126,6 +126,14 @@ export async function listRanksFromStore(limit = 100): Promise<RankRecord[]> {
     .slice(0, limit);
 }
 
+/** Permanent scheduled results only; manual and sample runs are not weekly history. */
+export async function listWeeklyRanksFromStore(): Promise<RankRecord[]> {
+  if (resolveDatabaseUrl()) return (await listWeeklyRanks()).map(r => ({ id: 0, runId: Number(r.run_id), phrase: r.phrase, engine: r.engine, tab: r.tab, collectedAt: new Date(r.collected_at).toISOString(), schoolRank: r.school_rank, schoolStatus: r.school_status, resultTotal: r.result_total == null ? null : Number(r.result_total), matchedUrl: null, matchedDomain: null, requestCount: 0, providerStatus: null, source: "live" as const }));
+  const store = await readStore();
+  const scheduled = new Set(store.runs.filter(r => r.triggeredBy === "schedule").map(r => r.id));
+  return store.ranks.filter(r => r.source === "live" && scheduled.has(r.runId));
+}
+
 /** Last rank collection shown on screen: the recorded run, or the newest stored live result when that is later. */
 export async function getLastRankCollection(): Promise<string | undefined> {
   const run = resolveDatabaseUrl() ? await getLastCollectionRun() : undefined;
@@ -152,6 +160,7 @@ export async function statsSummary() {
 
 export async function appendRankSnapshots(
   rows: Omit<RankRecord, "id">[],
+  triggeredBy: "schedule" | "manual" | "test" = "manual",
 ): Promise<void> {
   await updateStore((store) => {
     store.seq.run += 1;
@@ -159,7 +168,7 @@ export async function appendRankSnapshots(
     const ts = new Date().toISOString();
     store.runs.push({
       id: runId,
-      triggeredBy: "manual",
+      triggeredBy,
       startedAt: ts,
       finishedAt: ts,
       status: "ok",

@@ -1,5 +1,5 @@
 import { DaumKakaoCollector } from "./daum";
-import { GooglePseCollector } from "./google";
+import { GoogleSearchConsoleCollector } from "./google";
 import { NaverKinDetector } from "./naver-kin";
 import { NaverSearchCollector } from "./naver";
 import { YOUTUBE_SCAN_DEPTH, YouTubeSearchCollector } from "./youtube";
@@ -14,7 +14,7 @@ import type {
 const collectors: Collector[] = [
   new NaverSearchCollector(),
   new DaumKakaoCollector(),
-  new GooglePseCollector(),
+  new GoogleSearchConsoleCollector(),
   new NaverKinDetector(),
   new YouTubeSearchCollector(),
 ];
@@ -27,7 +27,7 @@ export function getCollector(engine: Engine, tab: Tab): Collector | undefined {
   return collectors.find((c) => c.supports(engine, tab));
 }
 
-export type RankEngine = "naver" | "daum" | "youtube";
+export type RankEngine = "naver" | "daum" | "youtube" | "google";
 
 /** The tab and scan depth each ranking engine is collected on (YouTube: one 50-result page to save quota). */
 export function rankChannel(engine: RankEngine): { tab: Tab; scanDepth: number } {

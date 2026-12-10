@@ -26,7 +26,7 @@ export interface PlatformOption {
 }
 
 /** Platforms with a working collector; only these can be checked and saved in settings. */
-export const COLLECTABLE_PLATFORM_IDS: readonly string[] = ["naver_web", "daum_web", "youtube"];
+export const COLLECTABLE_PLATFORM_IDS: readonly string[] = ["naver_web", "daum_web", "google_web", "youtube"];
 
 export const PLATFORM_CATALOG: PlatformOption[] = [
   {
@@ -46,6 +46,15 @@ export const PLATFORM_CATALOG: PlatformOption[] = [
     defaultEnabled: true,
     restrictionLabel: "활성",
     notes: "P1 SERP Collector",
+  },
+  {
+    id: "google_web",
+    label: "구글 웹 (Search Console)",
+    kind: "search_web",
+    tier: "active",
+    defaultEnabled: false,
+    restrictionLabel: "활성 · Search Console 연결 필요",
+    notes: "hj.ac.kr의 최근 28일 구글 평균 노출 순위(구글 공식 데이터, 3일 지연)",
   },
   {
     id: "youtube",

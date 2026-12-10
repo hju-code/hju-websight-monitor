@@ -17,7 +17,8 @@ export function TabNav({ items, label, variant = "main" }: { items: TabItem[]; l
 
 export function MainTabs({ canReview, isAdmin }: { canReview: boolean; isAdmin: boolean }) {
   const items: TabItem[] = [
-    { href: "/stats", label: "검색 현황", match: p => p === "/" || p.startsWith("/stats") || p.startsWith("/ranks") },
+    { href: "/stats", label: "검색 현황", match: p => p === "/" || p.startsWith("/stats") },
+    { href: "/ranks", label: "주간 순위 기록", match: p => p.startsWith("/ranks") },
     ...(canReview ? [
       { href: "/review", label: "지식iN 검토", match: (p: string) => p.startsWith("/review") && !p.startsWith("/review/history") },
       { href: "/review/history", label: "답변 기록", match: (p: string) => p.startsWith("/review/history") },

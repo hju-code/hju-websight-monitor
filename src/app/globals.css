@@ -708,6 +708,10 @@ input, textarea, select { min-height: 44px; }
   --site-tint: #fbecec;
   --site-tint-strong: #b23a3a;
 }
+.site-group--google {
+  --site-tint: #eaf1fd;
+  --site-tint-strong: #3b6fd1;
+}
 .site-group--other {
   --site-tint: #eef1f4;
   --site-tint-strong: #5b6b78;

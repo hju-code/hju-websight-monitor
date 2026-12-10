@@ -15,7 +15,7 @@ const TIER_META: Record<
   active: {
     title: "활성 (켜도 됨)",
     badgeClass: "ok",
-    blurb: "네이버·다음 웹 검색과 YouTube 영상 검색을 수집할 수 있습니다.",
+    blurb: "네이버·다음·구글 웹 검색과 YouTube 영상 검색을 수집할 수 있습니다.",
   },
   conditional: {
     title: "조건부",

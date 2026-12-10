@@ -93,6 +93,15 @@ export async function insertRankSnapshot(runId: number, row: DerivedRankRow) {
     ],
   );
 
+  await pool.query(
+    `INSERT INTO websight.rank_weekly_history (run_id, keyword_id, channel_id, collected_at, school_rank, school_status, result_total)
+     SELECT $1, $2, $3, $4, $5, $6, $7 FROM websight.runs WHERE id = $1 AND triggered_by = 'schedule'
+     ON CONFLICT (run_id, keyword_id, channel_id) DO UPDATE SET
+       collected_at = EXCLUDED.collected_at, school_rank = EXCLUDED.school_rank,
+       school_status = EXCLUDED.school_status, result_total = EXCLUDED.result_total`,
+    [runId, row.keywordId, row.channelId, row.collectedAt.toISOString(), row.schoolRank, row.schoolStatus, row.resultTotal ?? null],
+  );
+
   if (tos.aggregateKeep) {
     const day = row.collectedAt.toISOString().slice(0, 10);
     await pool.query(
@@ -104,6 +113,18 @@ export async function insertRankSnapshot(runId: number, row: DerivedRankRow) {
       [day, row.keywordId, row.channelId, row.schoolRank, row.schoolStatus],
     );
   }
+}
+
+export async function listWeeklyRanks() {
+  const { rows } = await getPool().query(
+    `SELECT h.run_id, h.collected_at, h.school_rank, h.school_status, h.result_total,
+            k.phrase, c.engine, c.tab
+     FROM websight.rank_weekly_history h
+     JOIN websight.keywords k ON k.id = h.keyword_id
+     JOIN websight.channels c ON c.id = h.channel_id
+     ORDER BY h.collected_at DESC`,
+  );
+  return rows;
 }
 
 export async function deleteExpiredSnapshots(): Promise<number> {
