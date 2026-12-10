@@ -15,10 +15,15 @@ export async function importLegacyState(db: AuthDatabase, input: unknown): Promi
   data.questions = data.questions.filter(q => q.id !== "kin-demo-1" && !q.id.startsWith("kin-stub-"));
   const questionIds = new Set(data.questions.map(q => q.id));
   data.drafts = data.drafts.filter(d => questionIds.has(d.questionId));
-  data.knowledge = data.knowledge.filter(k => k.id !== "kb-dept-nursing" && k.id !== "kb-adm-2027");
+  const knowledge = data.knowledge.filter(k => k.id !== "kb-dept-nursing" && k.id !== "kb-adm-2027");
+  data.knowledge = []; // stored one row each in websight.knowledge_docs (db/009)
   return db.transaction(async tx => {
     const inserted = await tx.query("INSERT INTO websight.app_state (id,data) VALUES (1,$1::jsonb) ON CONFLICT (id) DO NOTHING RETURNING id", [JSON.stringify(data)]);
     if (!inserted.rows.length) throw new Error("Application state already exists; import refused");
+    // The legacy array is newest first; insert oldest first so the newest gets the highest seq.
+    for (const entry of [...knowledge].reverse()) {
+      await tx.query("INSERT INTO websight.knowledge_docs (id,data) VALUES ($1,$2::jsonb) ON CONFLICT (id) DO NOTHING", [entry.id, JSON.stringify(entry)]);
+    }
     let keywordCount = 0; let rankCount = 0;
     for (const keyword of keywords) {
       if (typeof keyword.phrase !== "string" || !keyword.phrase.trim() || keyword.phrase.length > 300) throw new Error("Invalid keyword in legacy file");

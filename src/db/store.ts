@@ -18,7 +18,12 @@ import type {
   KinQuestion,
 } from "../kin/types";
 import {
+  addKnowledgeEntry,
+  readKnowledge,
+  readKnowledgeDepartments,
+  readKnowledgeEntry,
   readStore,
+  updateKnowledgeActive,
   updateStore,
   type AppSettings,
   type RankRecord,
@@ -182,20 +187,20 @@ export async function appendRankSnapshots(
 }
 
 export async function listKnowledge(): Promise<KnowledgeEntry[]> {
-  const s = await readStore();
-  return s.knowledge;
+  return readKnowledge();
+}
+
+export async function getKnowledge(id: string): Promise<KnowledgeEntry | null> {
+  return readKnowledgeEntry(id);
+}
+
+/** Sorted department names for the answer form, without loading every document. */
+export async function listKnowledgeDepartments(): Promise<string[]> {
+  return (await readKnowledgeDepartments()).sort((a, b) => a.localeCompare(b, "ko"));
 }
 
 export async function setKnowledgeActive(id: string, active: boolean): Promise<boolean> {
-  let found = false;
-  await updateStore(store => {
-    const entry = store.knowledge.find(item => item.id === id);
-    if (!entry) return;
-    entry.isActive = active;
-    entry.updatedAt = new Date().toISOString();
-    found = true;
-  });
-  return found;
+  return updateKnowledgeActive(id, active, new Date().toISOString());
 }
 
 export async function createKnowledge(input: {
@@ -211,27 +216,24 @@ export async function createKnowledge(input: {
   sourceFileName?: string;
   departmentName?: string;
 }): Promise<KnowledgeEntry> {
-  let created!: KnowledgeEntry;
-  await updateStore((store) => {
-    store.seq.knowledge += 1;
-    created = {
-      id: id("kb"),
-      category: input.category,
-      title: input.title.trim(),
-      body: input.body.trim(),
-      revisionLabel: input.revisionLabel?.trim() || undefined,
-      isActive: true,
-      updatedAt: new Date().toISOString(),
-      summary: input.summary,
-      embedding: input.embedding,
-      embeddingModel: input.embeddingModel,
-      images: input.images,
-      sections: input.sections,
-      sourceFileName: input.sourceFileName,
-      departmentName: input.departmentName?.trim() || undefined,
-    };
-    store.knowledge.unshift(created);
-  });
+  const created: KnowledgeEntry = {
+    id: id("kb"),
+    category: input.category,
+    title: input.title.trim(),
+    body: input.body.trim(),
+    revisionLabel: input.revisionLabel?.trim() || undefined,
+    isActive: true,
+    updatedAt: new Date().toISOString(),
+    summary: input.summary,
+    embedding: input.embedding,
+    embeddingModel: input.embeddingModel,
+    images: input.images,
+    sections: input.sections,
+    sourceFileName: input.sourceFileName,
+    departmentName: input.departmentName?.trim() || undefined,
+  };
+  // JSON round-trip drops undefined fields, matching what a stored entry looks like when read back.
+  await addKnowledgeEntry(JSON.parse(JSON.stringify(created)) as KnowledgeEntry);
   return created;
 }
 
@@ -402,7 +404,7 @@ export async function generateAndStoreDraft(
   if (!question) {
     return { ok: false, errorMessage: "question not found" };
   }
-  const result = generateDraftFromKnowledge(question, s.knowledge);
+  const result = generateDraftFromKnowledge(question, await readKnowledge());
   if (!result.ok || !result.draft) {
     return {
       ok: false,

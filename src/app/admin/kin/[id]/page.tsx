@@ -5,7 +5,7 @@ import { KinReviewSplit } from "../../../../components/KinReviewSplit";
 import { PageHeader } from "../../../../components/PageHeader";
 import {
   getQuestion,
-  listKnowledge,
+  listKnowledgeDepartments,
 } from "../../../../db/store";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +25,7 @@ export default async function AdminKinDetailPage({ params }: Props) {
       </section>
     );
   }
-  const departments = [...new Set((await listKnowledge()).filter(k => k.isActive && k.category === "department" && k.departmentName && k.embedding?.length).map(k => k.departmentName!))].sort((a, b) => a.localeCompare(b, "ko"));
+  const departments = await listKnowledgeDepartments();
   return (
     <>
       <PageHeader eyebrow="관리 · 지식iN 감지" title="질문 검토">답변을 작성해 검토한 뒤 네이버에서 직접 게시합니다. 자동 게시는 하지 않습니다.</PageHeader>
