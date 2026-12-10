@@ -7,12 +7,13 @@ import { rankKeywordsByCount } from "../../stats/keyword-ranking";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-/** Soft row tint key for daum / naver / youtube / other engines. */
-function siteGroupTone(engine: string): "daum" | "naver" | "youtube" | "other" {
+/** Soft row tint key for daum / naver / youtube / google / other engines. */
+function siteGroupTone(engine: string): "daum" | "naver" | "youtube" | "google" | "other" {
   const key = engine.trim().toLowerCase();
   if (key === "daum") return "daum";
   if (key === "naver") return "naver";
   if (key === "youtube") return "youtube";
+  if (key === "google") return "google";
   return "other";
 }
 
@@ -32,6 +33,7 @@ export default async function PublicStatsPage() {
         <h2>키워드별 검색결과 비교</h2>
         <p className="muted">저장된 수집 결과 {summary.totalSnapshots.toLocaleString("ko-KR")}건{summary.sampleCount > 0 && !isLive ? " · 예시 데이터 포함" : ""}</p>
         <p className="muted">같은 검색 사이트와 유형의 키워드를 검색결과 건수 순으로 비교합니다. 결과가 서로 겹칠 수 있으며 실제 검색 횟수나 인기도 순위는 아닙니다.</p>
+        {summary.rows.some(r => r.engine === "google") ? <p className="muted">구글(google / web) 행은 Google Search Console이 알려 준 hj.ac.kr의 최근 28일(3일 지연) 평균 노출 순위입니다. 검색결과 건수는 제공되지 않습니다.</p> : null}
         {summary.note ? <p className="muted">{summary.note}</p> : null}
         <table>
           <thead>

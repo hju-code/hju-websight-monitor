@@ -100,7 +100,7 @@ export function SettingsTosForm(props: {
           />
         </div>
         <div className="form-row">
-          <label htmlFor="google">Google PSE</label>
+          <label htmlFor="google">Google PSE (2027. 1. 서비스 종료 · 구글 수집은 위의 「구글 웹」 사용)</label>
           <select
             id="google"
             name="google_enabled"

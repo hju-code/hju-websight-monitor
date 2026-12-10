@@ -23,6 +23,7 @@ const PLATFORM_TO_ENGINE: Record<string, RankEngine | null> = {
   naver_web: "naver",
   daum_web: "daum",
   youtube: "youtube",
+  google_web: "google",
   instagram: null,
   x: null,
   tiktok: null,
