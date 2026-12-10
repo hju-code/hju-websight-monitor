@@ -67,3 +67,25 @@ test("answers drop markdown that Naver Kin would show literally", async () => {
   assert.equal(plainAnswerText("짝이 안 맞는 **기호"), "짝이 안 맞는 기호");
   assert.equal(plainAnswerText("2*3=6, 학점 4.5 만점"), "2*3=6, 학점 4.5 만점");
 });
+test("answers speak for Hyejeon and are rewritten once if they admit missing material", async () => {
+  const { ANSWER_INSTRUCTIONS, hasGapPhrase } = await import("../src/kin/ai");
+  assert.match(ANSWER_INSTRUCTIONS, /혜전대학교 입장/);
+  assert.match(ANSWER_INSTRUCTIONS, /다른 대학을 평가·비교하거나/);
+  assert.equal(hasGapPhrase("혜전대학교 자료에는 호텔조리계열의 편입 현황이 별도로 소개되어 있지 않아 문의가 필요합니다."), true);
+  assert.equal(hasGapPhrase("제공된 정보만으로는 단정하기 어려워요."), true);
+  assert.equal(hasGapPhrase("연성대와 한국관광대의 정보는 확인되지 않습니다."), true);
+  assert.equal(hasGapPhrase("1학년 2학기부터 한식·서양식·일식·중식 전공 중 희망 전공을 선택할 수 있습니다."), false);
+  const original = globalThis.fetch; const oldKey = process.env.OPENAI_API_KEY; process.env.OPENAI_API_KEY = "test-key";
+  const instructions: string[] = []; const replies = ["자료에는 편입 현황이 나와 있지 않습니다.", "혜전대학교 호텔조리계열에서 원하는 전공을 배우며 편입을 준비해 보세요."];
+  globalThis.fetch = async (url, init) => {
+    if (String(url).endsWith("/embeddings")) return new Response(JSON.stringify({ data: [{ embedding: [1, 0] }] }), { status: 200 });
+    instructions.push(String(JSON.parse(String(init?.body)).instructions));
+    return new Response(JSON.stringify({ output: [{ content: [{ type: "output_text", text: replies.shift() }] }] }), { status: 200 });
+  };
+  try {
+    const result = await draftFromKnowledge("편입하기 좋은 곳은?", [{ title: "모집요강", summary: "호텔조리계열 전공 선택", embedding: [1, 0], kind: "admission" }]);
+    assert.equal(result.answer, "혜전대학교 호텔조리계열에서 원하는 전공을 배우며 편입을 준비해 보세요.");
+    assert.equal(instructions.length, 2);
+    assert.match(instructions[1], /없다는 표현이 있었습니다/);
+  } finally { globalThis.fetch = original; if (oldKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = oldKey; }
+});
