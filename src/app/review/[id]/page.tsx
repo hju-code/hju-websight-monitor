@@ -7,7 +7,7 @@ import { PageHeader } from "../../../components/PageHeader";
 import {
   getQuestion,
   listAssignees,
-  listKnowledge,
+  listKnowledgeDepartments,
 } from "../../../db/store";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +27,7 @@ export default async function ReviewDetailPage({ params }: Props) {
     );
   }
   if (!canAccessQuestion(user, question, await listAssignees())) notFound();
-  const departments = [...new Set((await listKnowledge()).filter(k => k.isActive && k.category === "department" && k.departmentName && k.embedding?.length).map(k => k.departmentName!))].sort((a, b) => a.localeCompare(b, "ko"));
+  const departments = await listKnowledgeDepartments();
 
   return (
     <>

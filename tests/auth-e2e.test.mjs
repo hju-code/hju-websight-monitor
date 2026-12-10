@@ -20,7 +20,7 @@ test("admin bootstrap, password changes, user assignment and scoped answers", { 
   let db; let child;
   try {
     await pg.initialise(); await pg.start(); db = pg.getPgClient(); await db.connect();
-    for (const name of ["001_websight_schema.sql", "002_kin_admin.sql", "003_assignees_settings.sql", "004_result_total.sql", "005_password_auth.sql", "006_app_state.sql", "007_youtube_channel.sql", "008_weekly_rank_history.sql"]) await db.query(await readFile(`db/${name}`, "utf8"));
+    for (const name of ["001_websight_schema.sql", "002_kin_admin.sql", "003_assignees_settings.sql", "004_result_total.sql", "005_password_auth.sql", "006_app_state.sql", "007_youtube_channel.sql", "008_weekly_rank_history.sql", "009_knowledge_docs.sql"]) await db.query(await readFile(`db/${name}`, "utf8"));
     const base = `http://127.0.0.1:${appPort}`;
     const env = { ...process.env, NODE_ENV: "development", VERCEL: "", WEBSIGHT_DATABASE_URL: `postgresql://postgres:test-only-password@127.0.0.1:${dbPort}/postgres`, POSTGRES_URL: "", OPENAI_API_KEY: "", NAVER_CLIENT_ID: "", NAVER_CLIENT_SECRET: "", KAKAO_REST_API_KEY: "", ENABLED_PLATFORMS: "naver_web", CRON_SECRET: "test-cron-secret-123456", WEBSIGHT_ADMIN_EMAIL: "admin@example.org", WEBSIGHT_INITIAL_ADMIN_PASSWORD: password1 };
     child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-H", "127.0.0.1", "-p", String(appPort)], { env, stdio: "ignore" });
@@ -58,7 +58,7 @@ test("admin bootstrap, password changes, user assignment and scoped answers", { 
     res = await post("/api/auth/password", { current: userPassword1, next: userPassword2 }, userCookie); assert.equal(res.status, 200, await res.clone().text());
     res = await post("/api/auth", { email: "user@example.org", password: userPassword2 }); assert.equal(res.status, 200, await res.clone().text()); userCookie = res.headers.get("set-cookie").split(";")[0];
     const knowledge = { id: "fixture-knowledge", category: "admission", title: "자료", body: "내용", isActive: true, updatedAt: new Date().toISOString() };
-    await db.query("UPDATE websight.app_state SET data=jsonb_set(data, '{knowledge}', data->'knowledge' || $1::jsonb) WHERE id=1", [JSON.stringify([knowledge])]);
+    await db.query("INSERT INTO websight.knowledge_docs (id,data) VALUES ($1,$2::jsonb)", [knowledge.id, JSON.stringify(knowledge)]);
     const patch = (actor, active) => fetch(base + "/api/knowledge", { method: "PATCH", headers: { cookie: actor, "content-type": "application/json" }, body: JSON.stringify({ id: knowledge.id, active }) });
     assert.equal((await patch(userCookie, false)).status, 401);
     assert.equal((await patch(cookie, false)).status, 200);

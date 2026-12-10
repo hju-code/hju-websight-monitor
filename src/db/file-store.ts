@@ -16,6 +16,7 @@ import path from "path";
 import { resolveDatabaseUrl } from "../config/env";
 import { database } from "./database";
 import { PostgresStore } from "./postgres-store";
+import { PostgresKnowledgeStore } from "./knowledge-store";
 import { FIXTURE_ADMIN, FIXTURE_ASSIGNEE, FIXTURE_ASSIGNMENTS } from "../auth/fixtures";
 import type { AssignmentScope, WebSightUser } from "../auth/types";
 import { defaultEnabledPlatforms } from "../config/platforms";
@@ -360,6 +361,53 @@ export async function updateStore(
   await mutator(data);
   await persist(data);
   return data;
+}
+
+/**
+ * Knowledge documents are large (page text, embeddings, images). With PostgreSQL they live in
+ * websight.knowledge_docs, one row each, so updates elsewhere never rewrite them; the file store
+ * keeps them in `knowledge`.
+ */
+let pgKnowledge: PostgresKnowledgeStore | null = null;
+function knowledgeTable(): PostgresKnowledgeStore | null {
+  return configuredStore() ? (pgKnowledge ??= new PostgresKnowledgeStore(database())) : null;
+}
+
+export async function readKnowledge(): Promise<KnowledgeEntry[]> {
+  const table = knowledgeTable();
+  return table ? table.list() : (await ensureLoaded()).knowledge;
+}
+
+export async function readKnowledgeEntry(id: string): Promise<KnowledgeEntry | null> {
+  const table = knowledgeTable();
+  if (table) return table.get(id);
+  return (await ensureLoaded()).knowledge.find(entry => entry.id === id) ?? null;
+}
+
+export async function addKnowledgeEntry(entry: KnowledgeEntry): Promise<void> {
+  const table = knowledgeTable();
+  if (table) return table.insert(entry);
+  await updateStore(store => { store.knowledge.unshift(entry); });
+}
+
+export async function updateKnowledgeActive(id: string, active: boolean, updatedAt: string): Promise<boolean> {
+  const table = knowledgeTable();
+  if (table) return table.setActive(id, active, updatedAt);
+  let found = false;
+  await updateStore(store => {
+    const entry = store.knowledge.find(item => item.id === id);
+    if (!entry) return;
+    entry.isActive = active; entry.updatedAt = updatedAt; found = true;
+  });
+  return found;
+}
+
+export async function readKnowledgeDepartments(): Promise<string[]> {
+  const table = knowledgeTable();
+  if (table) return table.activeDepartmentNames();
+  return [...new Set((await ensureLoaded()).knowledge
+    .filter(k => k.isActive && k.category === "department" && k.departmentName && k.embedding?.length)
+    .map(k => k.departmentName!))];
 }
 
 export function storePath(): string {
