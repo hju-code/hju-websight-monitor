@@ -40,3 +40,22 @@ test("school materials are indexed and retrieved for an independently supplied t
     assert.ok(!JSON.stringify(requests).includes("kin.naver.com"));
   } finally { globalThis.fetch = original; if (oldKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = oldKey; }
 });
+
+test("defaults to the supported model and gives reasoning models room to answer", async () => {
+  const { DEFAULT_RESPONSE_MODEL, responseOptions } = await import("../src/kin/ai");
+  assert.equal(DEFAULT_RESPONSE_MODEL, "gpt-6-luna");
+  assert.deepEqual(responseOptions("gpt-4.1-mini"), { max_output_tokens: 1600 });
+  assert.deepEqual(responseOptions("gpt-6-luna"), { max_output_tokens: 6000, reasoning: { effort: "low" } });
+  const original = globalThis.fetch; const oldKey = process.env.OPENAI_API_KEY; const oldModel = process.env.OPENAI_RESPONSE_MODEL;
+  process.env.OPENAI_API_KEY = "test-key"; delete process.env.OPENAI_RESPONSE_MODEL;
+  let sent: Record<string, unknown> = {};
+  globalThis.fetch = async (_url, init) => { sent = JSON.parse(String(init?.body)); return new Response(JSON.stringify({ output: [{ content: [{ type: "output_text", text: '{"department":"","needsDepartment":false}' }] }] }), { status: 200 }); };
+  try {
+    await detectDepartment("입학 일정", ["간호학과"]);
+    assert.equal(sent.model, "gpt-6-luna"); assert.deepEqual(sent.reasoning, { effort: "low" }); assert.equal(sent.max_output_tokens, 6000);
+  } finally {
+    globalThis.fetch = original;
+    if (oldKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = oldKey;
+    if (oldModel !== undefined) process.env.OPENAI_RESPONSE_MODEL = oldModel;
+  }
+});

@@ -5,7 +5,18 @@ type Config = { key: string; responseModel: string; embeddingModel: string };
 export function aiConfig(): Config {
   const key = process.env.OPENAI_API_KEY?.trim();
   if (!key) throw new Error("OPENAI_API_KEY가 설정되지 않았습니다.");
-  return { key, responseModel: process.env.OPENAI_RESPONSE_MODEL || "gpt-4.1-mini", embeddingModel: process.env.OPENAI_EMBEDDING_MODEL || "text-embedding-3-small" };
+  return { key, responseModel: process.env.OPENAI_RESPONSE_MODEL || DEFAULT_RESPONSE_MODEL, embeddingModel: process.env.OPENAI_EMBEDDING_MODEL || "text-embedding-3-small" };
+}
+
+/** gpt-4.1-mini shuts down on 2027-01-14; OpenAI's listed replacement is gpt-6-luna. */
+export const DEFAULT_RESPONSE_MODEL = "gpt-6-luna";
+
+/**
+ * Reasoning models spend part of max_output_tokens on hidden reasoning, so they get a larger budget and low effort;
+ * older gpt-4.x models reject the reasoning parameter and keep the original budget.
+ */
+export function responseOptions(model: string): { max_output_tokens: number; reasoning?: { effort: "low" } } {
+  return /^gpt-4/.test(model) ? { max_output_tokens: 1600 } : { max_output_tokens: 6000, reasoning: { effort: "low" } };
 }
 
 async function call(path: string, body: object, config: Config): Promise<Record<string, unknown>> {
@@ -16,7 +27,7 @@ async function call(path: string, body: object, config: Config): Promise<Record<
 
 async function responseText(instructions: string, text: string, images: ImageInput[], config: Config): Promise<string> {
   const content: object[] = [{ type: "input_text", text }, ...images.map(image => ({ type: "input_image", image_url: `data:${image.type};base64,${image.data}`, detail: "high" }))];
-  const data = await call("responses", { model: config.responseModel, instructions, input: [{ role: "user", content }], store: false, max_output_tokens: 1600 }, config);
+  const data = await call("responses", { model: config.responseModel, instructions, input: [{ role: "user", content }], store: false, ...responseOptions(config.responseModel) }, config);
   const output = Array.isArray(data.output) ? data.output : [];
   const textResult = output.flatMap((item: { content?: { type?: string; text?: string }[] }) => item.content || []).filter(item => item.type === "output_text").map(item => item.text || "").join("\n").trim();
   if (!textResult) throw new Error("AI 응답을 읽지 못했습니다.");
